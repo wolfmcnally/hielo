@@ -15,7 +15,7 @@ port = 3061
 # An existing, owner-approved Tailnet proxy URL may be supplied to `serve --url`.
 
 [deploy]
-repository = ""
+repository = "wolfmcnally/hielo"
 release_branch = "master"
 workflow = "docs-pages.yml"
-url = ""
+url = "https://wolfmcnally.github.io/hielo/"

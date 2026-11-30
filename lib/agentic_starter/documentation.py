@@ -231,6 +231,10 @@ def output_check(destination: Path, site_url: str) -> None:
     pages = {}
     for path in destination.rglob("*"):
         inside(destination, path)
+        if any(part.startswith(".") for part in path.relative_to(destination).parts) and path != (
+            destination / ".nojekyll"
+        ):
+            raise ValueError(f"hidden publication output refused: {path.relative_to(destination)}")
         if path.is_dir():
             continue
         if path.suffix not in ASSET_SUFFIXES | {".html"} and path.name not in {
@@ -243,7 +247,9 @@ def output_check(destination: Path, site_url: str) -> None:
             "MDBOOK-LICENSE.txt",
         }:
             raise ValueError(f"unapproved output file: {path.name}")
-        if path.suffix in {".html", ".json", ".js"} and FORBIDDEN.search(path.read_text()):
+        if path.suffix in {".css", ".html", ".json", ".js", ".svg"} and FORBIDDEN.search(
+            path.read_text()
+        ):
             raise ValueError(f"private/local material in generated output: {path.name}")
         if path.suffix == ".html":
             page = Page()
@@ -282,12 +288,26 @@ def output_check(destination: Path, site_url: str) -> None:
             raise ValueError(f"missing generated affordance: {required}")
 
 
-def build(root: Path, settings: dict) -> Path:
+def build(root: Path, settings: dict, *, for_release: bool = False) -> Path:
     """Build into a fresh isolated directory and publish only the checked output."""
     book = sources(root, settings)
     selected = tools(root, settings)
     env = dict(os.environ)
     env["PATH"] = str(Path(selected["mdbook-admonish"]).parent) + os.pathsep + env["PATH"]
+    site_url = tomllib.loads((book / "book.toml").read_text())["output"]["html"]["site-url"]
+    if for_release:
+        published = urlsplit(settings["deploy"]["url"])
+        if (
+            published.scheme != "https"
+            or not published.hostname
+            or not published.path.startswith("/")
+            or not published.path.endswith("/")
+            or published.query
+            or published.fragment
+        ):
+            raise ValueError("publication URL must be HTTPS and end in /")
+        site_url = published.path
+    env["MDBOOK_OUTPUT__HTML__SITE_URL"] = site_url
     runtime = root / ".kickoff"
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="docs-build-", dir=runtime) as temporary:
@@ -316,10 +336,9 @@ def build(root: Path, settings: dict) -> Path:
         not_found = destination / "404.html"
         if not_found.is_file():
             not_found.write_text(not_found.read_text().replace('href="#', 'href="404.html#'))
-        site_url = tomllib.loads((book / "book.toml").read_text())["output"]["html"]["site-url"]
         output_check(destination, site_url)
         # Replace only this command's ignored, conventional output directory.
-        final = runtime / "manual"
+        final = runtime / ("manual-release" if for_release else "manual")
         if final.is_symlink():
             raise ValueError("documentation output must not be a symlink")
         if final.exists():
@@ -400,7 +419,7 @@ def deploy(root: Path, settings: dict, continuous: str | None) -> None:
                 raise ValueError(f"repository variable verification failed: {name}")
         print(f"DOCS continuous {continuous} for {branch}; manual deployment remains available")
         return
-    build(root, settings)
+    build(root, settings, for_release=True)
     print(
         run(
             [
@@ -510,7 +529,7 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
                 tools(root, settings, install=True)
                 print("DOCS SETUP PASS")
             else:
-                destination = build(root, settings)
+                destination = build(root, settings, for_release=args.release)
                 if args.command == "open" and not args.no_open:
                     if not webbrowser.open((destination / "index.html").as_uri()):
                         raise ValueError("browser did not accept the open request")

@@ -31,7 +31,7 @@ See [HieloLocale](project/docs/src/foundations/localization.md) in the manual.
 
 ## Manual
 
-Start with the [Hielo manual](project/docs/src/introduction.md). Its component gallery links to the reference for each public component, with live Svelte examples and copyable source in the built book. After running the setup below, install the pinned mdBook tools and open the built manual.
+Start with the [published Hielo manual](https://wolfmcnally.github.io/hielo/). Its component gallery links to the reference for each public component, with live Svelte examples and copyable source. To build the manual locally, run the setup below, then install the pinned mdBook tools and open the book.
 
 ```bash
 ./bin/docs setup
