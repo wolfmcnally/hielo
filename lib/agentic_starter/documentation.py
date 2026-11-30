@@ -16,6 +16,7 @@ import webbrowser
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import unquote, urljoin, urlsplit
+from urllib.error import HTTPError
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -450,10 +451,12 @@ def verify(url: str, chapters: list[str]) -> None:
         "searchindex.js",
         "css/general.css",
     ):
-        with urlopen(urljoin(url, name), timeout=20) as response:
-            if response.status != 200 or not response.read():
-                raise ValueError(f"live resource failed: {name}")
-    from urllib.error import HTTPError
+        try:
+            with urlopen(urljoin(url, name), timeout=20) as response:
+                if response.status != 200 or not response.read():
+                    raise ValueError(f"live resource failed: {name}")
+        except HTTPError as exc:
+            raise ValueError(f"live resource failed: {name or '/'} (HTTP {exc.code})") from exc
 
     for name in (
         ".env",
@@ -517,10 +520,16 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
             book = sources(root, settings)
             book_config = tomllib.loads((book / "book.toml").read_text())
             summary = (book / book_config["book"]["src"] / "SUMMARY.md").read_text()
-            chapters = [
-                link.split("#")[0].removesuffix(".md") + ".html"
-                for link in re.findall(r"\]\(([^)]+\.md(?:#[^)]*)?)\)", summary)
-            ]
+            chapters = []
+            for link in re.findall(r"\]\(([^)]+\.md(?:#[^)]*)?)\)", summary):
+                chapter = Path(link.split("#")[0])
+                # mdBook publishes a directory's README.md as its index.
+                page = (
+                    chapter.with_name("index.html")
+                    if chapter.name == "README.md"
+                    else chapter.with_suffix(".html")
+                )
+                chapters.append(page.as_posix())
             verify(args.arguments[0] if args.arguments else settings["deploy"]["url"], chapters)
         else:
             if args.arguments:
