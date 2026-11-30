@@ -4,6 +4,8 @@ by Wolf McNally
 
 [View on GitHub](https://github.com/wolfmcnally/hielo)
 
+[Read the Hielo manual](https://wolfmcnally.github.io/hielo/)
+
 The framework-neutral collection engine behind Hielo's resource tables and trees: filtering, sorting, paging, hierarchy and selection over records with stable identities, in TypeScript with no DOM or UI framework.
 
 Most applications use it through `@wolfmcnally/hielo`; use it directly to project a collection or validate a hierarchy outside a component.
@@ -31,5 +33,3 @@ const records: ResourceRecord<{ name: string }>[] = [
 ];
 console.log(validateHierarchy(records)); // []
 ```
-
-The manual, with the full API: <https://github.com/wolfmcnally/hielo/tree/master/project/docs>.

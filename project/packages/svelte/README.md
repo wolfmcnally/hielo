@@ -4,6 +4,8 @@ by Wolf McNally
 
 [View on GitHub](https://github.com/wolfmcnally/hielo)
 
+[Read the Hielo manual](https://wolfmcnally.github.io/hielo/)
+
 Svelte 5 components for resource-management applications: a full-featured resource table, hierarchical table and tree, with the primitives and layout they are built from. Built on `@wolfmcnally/hielo-core`.
 
 ## Requirements
@@ -37,5 +39,3 @@ Import the theme once, then the components:
 
 <ResourceTable label="Files" {records} {columns} />
 ```
-
-The manual, with every component: <https://github.com/wolfmcnally/hielo/tree/master/project/docs>.
