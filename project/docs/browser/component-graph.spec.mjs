@@ -135,7 +135,11 @@ for (const [width, height] of WIDTHS) {
       for (const font of ['web font', 'fallback font']) {
       test(`${path} (${font}): arrows run down around other boxes, boxes apart, labels at body size inside their boxes, nothing scrolls sideways`, async ({
         page,
+        browserName,
       }) => {
+        // Firefox spends much of the default timeout sampling the full graph's SVG paths.
+        // Give the overview time under parallel load without changing the geometry checks.
+        if (path === OVERVIEW && browserName === 'firefox') test.slow();
         if (font === 'fallback font') {
           // The face a reader gets when the manual's web font does not load.
           await page.route('**/fonts/**', (route) => route.abort());
