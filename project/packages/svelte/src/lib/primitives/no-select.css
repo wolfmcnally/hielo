@@ -1,0 +1,7 @@
+/* Control text that is not copyable content: a tab, segment or menu command label, a page
+   button, a select trigger's own text. Put it on the exact node; content, messages, links and
+   caller snippets around it stay selectable. */
+.hielo-no-select {
+  -webkit-user-select: none;
+  user-select: none;
+}

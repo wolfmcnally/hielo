@@ -1,0 +1,3 @@
+#!/bin/sh
+# Runs Node; the repository's tools call it by this path.
+exec node "$@"

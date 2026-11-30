@@ -1,0 +1,10 @@
+/* Text for assistive technology only: an announcement region, a description or a status word
+   that the visible design already shows another way. Put it on the exact node. */
+.hielo-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

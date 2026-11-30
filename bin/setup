@@ -1,0 +1,7 @@
+#!/bin/sh
+# Installs the locked dependencies and the Playwright browsers of the selected profile.
+set -eu
+here=$(dirname "$0")
+"$here/pnpm" install --frozen-lockfile
+"$here/pnpm" run --silent probe --install
+exec "$here/pnpm" run --silent probe

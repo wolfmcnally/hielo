@@ -1,0 +1,8 @@
+.DS_Store
+.idea/
+.vscode/
+node_modules/
+__pycache__/
+# Local tools and build output of the bin/ commands
+.tools/
+.kickoff/

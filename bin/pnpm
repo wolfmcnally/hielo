@@ -1,0 +1,8 @@
+#!/bin/sh
+# Runs the pnpm version project/package.json pins, through Corepack, in project/.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+mkdir -p "$root/.tools"
+corepack enable --install-directory "$root/.tools" pnpm
+cd "$root/project"
+PATH="$root/.tools:$PATH" exec pnpm "$@"

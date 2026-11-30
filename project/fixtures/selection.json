@@ -1,0 +1,148 @@
+{
+  "description": "Selection policy vectors over object-tree.json. A scenario's policy overrides `defaults`. Steps apply in order and each lists the selected ids expected afterwards, in any order; a step marked rejected leaves the selection unchanged. The view starts on page 1, name ascending, page size 3, nothing expanded, no text and no filter. Page select-all takes the rows of the current logical page (its roots and their expanded, loaded descendants in display order), whatever a viewport has mounted. A `setFilter` step carries a `FilterExpression`; these vectors assert only that changing it is a query change.",
+  "adr": ["ADR-003"],
+  "dataset": "object-tree.json",
+  "defaults": {
+    "mode": "none",
+    "selectAllScope": "page",
+    "hierarchyPolicy": "independent",
+    "retention": "clearOnQueryChange"
+  },
+  "scenarios": [
+    {
+      "name": "with the mode omitted, nothing can be selected",
+      "policy": {},
+      "steps": [
+        { "action": "select", "id": "prefix:archive/", "rejected": true, "expect": [] },
+        { "action": "selectAll", "rejected": true, "expect": [] }
+      ]
+    },
+    {
+      "name": "selection survives expansion, collapse, sort and paging up to a bulk action, and clears when the text changes",
+      "policy": { "mode": "multiple" },
+      "steps": [
+        { "action": "setPage", "page": 2, "expect": [] },
+        { "action": "expand", "id": "prefix:logs/", "expect": [] },
+        {
+          "action": "select",
+          "id": "object:logs/2026-11-01.log",
+          "expect": ["object:logs/2026-11-01.log"]
+        },
+        {
+          "action": "select",
+          "id": "prefix:logs/old/",
+          "expect": ["object:logs/2026-11-01.log", "prefix:logs/old/"]
+        },
+        {
+          "action": "collapse",
+          "id": "prefix:logs/",
+          "expect": ["object:logs/2026-11-01.log", "prefix:logs/old/"]
+        },
+        {
+          "action": "setSort",
+          "sort": [{ "columnId": "name", "direction": "desc" }],
+          "expect": ["object:logs/2026-11-01.log", "prefix:logs/old/"]
+        },
+        {
+          "action": "setPage",
+          "page": 3,
+          "expect": ["object:logs/2026-11-01.log", "prefix:logs/old/"]
+        },
+        {
+          "action": "select",
+          "id": "prefix:archive/",
+          "expect": ["object:logs/2026-11-01.log", "prefix:logs/old/", "prefix:archive/"]
+        },
+        { "action": "setText", "text": "poster", "expect": [] }
+      ]
+    },
+    {
+      "name": "a structured-filter change clears the selection like a text change",
+      "policy": { "mode": "multiple" },
+      "steps": [
+        { "action": "select", "id": "object:config.json", "expect": ["object:config.json"] },
+        {
+          "action": "setFilter",
+          "filter": {
+            "kind": "compare",
+            "property": "storageClass",
+            "operator": "=",
+            "value": "STANDARD"
+          },
+          "expect": []
+        }
+      ]
+    },
+    {
+      "name": "page select-all takes the logical page's rows, including expanded descendants, never collapsed ones",
+      "policy": { "mode": "multiple" },
+      "steps": [
+        { "action": "setPage", "page": 2, "expect": [] },
+        { "action": "expand", "id": "prefix:logs/", "expect": [] },
+        {
+          "action": "selectAll",
+          "expect": [
+            "prefix:logs/",
+            "object:logs/2026-11-01.log",
+            "object:logs/2026-11-02.log",
+            "prefix:logs/old/",
+            "prefix:media/",
+            "object:media/"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "disabled rows are skipped by select-all and refuse direct selection",
+      "policy": { "mode": "multiple" },
+      "disabled": ["object:config.json"],
+      "steps": [
+        { "action": "selectAll", "expect": ["prefix:archive/", "prefix:empty/"] },
+        {
+          "action": "select",
+          "id": "object:config.json",
+          "rejected": true,
+          "expect": ["prefix:archive/", "prefix:empty/"]
+        }
+      ]
+    },
+    {
+      "name": "retainIds keeps the selection through a text change",
+      "policy": { "mode": "multiple", "retention": "retainIds" },
+      "steps": [
+        { "action": "setPage", "page": 3, "expect": [] },
+        { "action": "select", "id": "object:readme.txt", "expect": ["object:readme.txt"] },
+        { "action": "setText", "text": "poster", "expect": ["object:readme.txt"] }
+      ]
+    },
+    {
+      "name": "single mode replaces the selection",
+      "policy": { "mode": "single" },
+      "steps": [
+        { "action": "select", "id": "prefix:archive/", "expect": ["prefix:archive/"] },
+        { "action": "select", "id": "prefix:empty/", "expect": ["prefix:empty/"] }
+      ]
+    },
+    {
+      "name": "opt-in cascade selects and clears every loaded descendant, expanded or not, and invents no unloaded children",
+      "policy": { "mode": "multiple", "hierarchyPolicy": "cascade" },
+      "steps": [
+        { "action": "setPage", "page": 2, "expect": [] },
+        {
+          "action": "select",
+          "id": "prefix:logs/",
+          "expect": [
+            "prefix:logs/",
+            "object:logs/2026-11-01.log",
+            "object:logs/2026-11-02.log",
+            "prefix:logs/old/",
+            "object:logs/old/2025-12-31.log"
+          ]
+        },
+        { "action": "deselect", "id": "prefix:logs/", "expect": [] },
+        { "action": "setPage", "page": 1, "expect": [] },
+        { "action": "select", "id": "prefix:archive/", "expect": ["prefix:archive/"] }
+      ]
+    }
+  ]
+}

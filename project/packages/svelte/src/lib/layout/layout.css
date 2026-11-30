@@ -1,0 +1,1409 @@
+/* Hielo's layout classes: SpaceBetween, Box and Grid render them, and a page that Svelte does
+   not render writes them directly beside theme.css. Sizes are the spacing steps, read where the
+   element sits, so a nested data-hielo-density governs them. Every modifier is one class, so an
+   application's own class wins by order or specificity, and nothing here clips its content. */
+
+/* SpaceBetween: one flex element, spaced by gap between its rendered children, never wrapped. */
+.hielo-space-between {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-4);
+}
+
+.hielo-space-between--horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.hielo-space-between--size-1 {
+  gap: var(--hielo-space-1);
+}
+
+.hielo-space-between--size-2 {
+  gap: var(--hielo-space-2);
+}
+
+.hielo-space-between--size-3 {
+  gap: var(--hielo-space-3);
+}
+
+.hielo-space-between--size-5 {
+  gap: var(--hielo-space-5);
+}
+
+.hielo-space-between--size-6 {
+  gap: var(--hielo-space-6);
+}
+
+.hielo-space-between--align-start {
+  align-items: start;
+}
+
+.hielo-space-between--align-center {
+  align-items: center;
+}
+
+.hielo-space-between--align-end {
+  align-items: end;
+}
+
+/* Box: one element with spacing and text styles. A side beats its axis and an axis beats the
+   whole box, because the rules come in that order. */
+.hielo-box {
+  margin: 0;
+}
+
+.hielo-box--padding-1 {
+  padding: var(--hielo-space-1);
+}
+
+.hielo-box--padding-2 {
+  padding: var(--hielo-space-2);
+}
+
+.hielo-box--padding-3 {
+  padding: var(--hielo-space-3);
+}
+
+.hielo-box--padding-4 {
+  padding: var(--hielo-space-4);
+}
+
+.hielo-box--padding-5 {
+  padding: var(--hielo-space-5);
+}
+
+.hielo-box--padding-6 {
+  padding: var(--hielo-space-6);
+}
+
+.hielo-box--margin-1 {
+  margin: var(--hielo-space-1);
+}
+
+.hielo-box--margin-2 {
+  margin: var(--hielo-space-2);
+}
+
+.hielo-box--margin-3 {
+  margin: var(--hielo-space-3);
+}
+
+.hielo-box--margin-4 {
+  margin: var(--hielo-space-4);
+}
+
+.hielo-box--margin-5 {
+  margin: var(--hielo-space-5);
+}
+
+.hielo-box--margin-6 {
+  margin: var(--hielo-space-6);
+}
+
+.hielo-box--padding-block-1 {
+  padding-block: var(--hielo-space-1);
+}
+
+.hielo-box--padding-block-2 {
+  padding-block: var(--hielo-space-2);
+}
+
+.hielo-box--padding-block-3 {
+  padding-block: var(--hielo-space-3);
+}
+
+.hielo-box--padding-block-4 {
+  padding-block: var(--hielo-space-4);
+}
+
+.hielo-box--padding-block-5 {
+  padding-block: var(--hielo-space-5);
+}
+
+.hielo-box--padding-block-6 {
+  padding-block: var(--hielo-space-6);
+}
+
+.hielo-box--padding-inline-1 {
+  padding-inline: var(--hielo-space-1);
+}
+
+.hielo-box--padding-inline-2 {
+  padding-inline: var(--hielo-space-2);
+}
+
+.hielo-box--padding-inline-3 {
+  padding-inline: var(--hielo-space-3);
+}
+
+.hielo-box--padding-inline-4 {
+  padding-inline: var(--hielo-space-4);
+}
+
+.hielo-box--padding-inline-5 {
+  padding-inline: var(--hielo-space-5);
+}
+
+.hielo-box--padding-inline-6 {
+  padding-inline: var(--hielo-space-6);
+}
+
+.hielo-box--margin-block-1 {
+  margin-block: var(--hielo-space-1);
+}
+
+.hielo-box--margin-block-2 {
+  margin-block: var(--hielo-space-2);
+}
+
+.hielo-box--margin-block-3 {
+  margin-block: var(--hielo-space-3);
+}
+
+.hielo-box--margin-block-4 {
+  margin-block: var(--hielo-space-4);
+}
+
+.hielo-box--margin-block-5 {
+  margin-block: var(--hielo-space-5);
+}
+
+.hielo-box--margin-block-6 {
+  margin-block: var(--hielo-space-6);
+}
+
+.hielo-box--margin-inline-1 {
+  margin-inline: var(--hielo-space-1);
+}
+
+.hielo-box--margin-inline-2 {
+  margin-inline: var(--hielo-space-2);
+}
+
+.hielo-box--margin-inline-3 {
+  margin-inline: var(--hielo-space-3);
+}
+
+.hielo-box--margin-inline-4 {
+  margin-inline: var(--hielo-space-4);
+}
+
+.hielo-box--margin-inline-5 {
+  margin-inline: var(--hielo-space-5);
+}
+
+.hielo-box--margin-inline-6 {
+  margin-inline: var(--hielo-space-6);
+}
+
+.hielo-box--margin-inline-start-1 {
+  margin-inline-start: var(--hielo-space-1);
+}
+
+.hielo-box--margin-inline-start-2 {
+  margin-inline-start: var(--hielo-space-2);
+}
+
+.hielo-box--margin-inline-start-3 {
+  margin-inline-start: var(--hielo-space-3);
+}
+
+.hielo-box--margin-inline-start-4 {
+  margin-inline-start: var(--hielo-space-4);
+}
+
+.hielo-box--margin-inline-start-5 {
+  margin-inline-start: var(--hielo-space-5);
+}
+
+.hielo-box--margin-inline-start-6 {
+  margin-inline-start: var(--hielo-space-6);
+}
+
+.hielo-box--text-align-start {
+  text-align: start;
+}
+
+.hielo-box--text-align-center {
+  text-align: center;
+}
+
+.hielo-box--text-align-end {
+  text-align: end;
+}
+
+/* A display rule would beat the browser's own [hidden] rule, so a hidden box keeps it; :where
+   adds nothing to the specificity, so these stay single-class modifiers. */
+.hielo-box--display-block:where(:not([hidden])) {
+  display: block;
+}
+
+.hielo-box--display-inline:where(:not([hidden])) {
+  display: inline;
+}
+
+.hielo-box--display-inline-block:where(:not([hidden])) {
+  display: inline-block;
+}
+
+.hielo-box--display-none:where(:not([hidden])) {
+  display: none;
+}
+
+.hielo-box--float-start {
+  float: inline-start;
+}
+
+.hielo-box--float-end {
+  float: inline-end;
+}
+
+.hielo-box--font-size-1 {
+  font-size: var(--hielo-font-size-1);
+}
+
+.hielo-box--font-size-2 {
+  font-size: var(--hielo-font-size-2);
+}
+
+.hielo-box--font-size-3 {
+  font-size: var(--hielo-font-size-3);
+}
+
+.hielo-box--font-weight-normal {
+  font-weight: var(--hielo-font-weight-normal);
+}
+
+.hielo-box--font-weight-strong {
+  font-weight: var(--hielo-font-weight-strong);
+}
+
+.hielo-box--secondary {
+  color: var(--hielo-color-text-secondary);
+}
+
+/* Grid: equal columns of at least a minimum width, as many as fit the Grid's own width. The
+   private minimum and gap reset on every Grid, so an outer Grid's prop never reaches a nested
+   one; the component sets the minimum inline on its own element. */
+.hielo-grid {
+  --_hielo-grid-min: initial;
+  --_hielo-grid-gap: var(--hielo-space-4);
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(var(--_hielo-grid-min, var(--hielo-grid-column-min)), 100%), 1fr)
+  );
+  gap: var(--_hielo-grid-gap);
+}
+
+/* Wide content scrolls inside its item instead of widening the track. */
+.hielo-grid > * {
+  min-width: 0;
+}
+
+.hielo-grid--size-1 {
+  --_hielo-grid-gap: var(--hielo-space-1);
+}
+
+.hielo-grid--size-2 {
+  --_hielo-grid-gap: var(--hielo-space-2);
+}
+
+.hielo-grid--size-3 {
+  --_hielo-grid-gap: var(--hielo-space-3);
+}
+
+.hielo-grid--size-5 {
+  --_hielo-grid-gap: var(--hielo-space-5);
+}
+
+.hielo-grid--size-6 {
+  --_hielo-grid-gap: var(--hielo-space-6);
+}
+
+/* No space between columns or rows; after the size rules, so it wins beside one. */
+.hielo-grid--no-gap {
+  --_hielo-grid-gap: 0px;
+}
+
+/* Twelve-column mode: items span 12 columns unless a span class says otherwise. The item
+   classes do nothing anywhere else, and margins and positioning apply only to items that ask
+   for them. An offset item occupies its offset and span together and leaves the offset empty
+   with a margin, so it wraps as a whole. Percentages in an item's margin and inset resolve
+   against the columns it occupies, so one column step is (100% + gap) / (span + offset). The
+   gap is a registered length, so it resolves once on this Grid (a font-relative token with the
+   Grid's font size) and its items inherit that length; a nested Grid goes inside a wrapper that
+   carries the item classes, since its own gap would replace its parent's. The margin and inset are logical, so they follow the item's direction:
+   right to left in a mirrored Grid, and an item that needs its own direction sets it on an
+   element inside. Push and pull together shift by their difference, and move only the drawn
+   box, never the reading or focus order. */
+@property --_hielo-grid-twelve-gap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.hielo-grid--twelve {
+  --_hielo-grid-twelve-gap: var(--_hielo-grid-gap);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+/* Contain inline size only when a direct child uses responsive spans. Each such Grid is a
+   separate named container, so a nested Grid uses its own width even inside a wider Grid. */
+.hielo-grid--twelve:where(:has(> .hielo-grid-item--responsive)) {
+  container: hielo-grid / inline-size;
+}
+
+.hielo-grid--twelve > * {
+  --_hielo-grid-span: 12;
+  --_hielo-grid-offset: 0;
+  --_hielo-grid-fitted-offset: min(var(--_hielo-grid-offset), calc(12 - var(--_hielo-grid-span)));
+  --_hielo-grid-push: 0;
+  --_hielo-grid-pull: 0;
+  --_hielo-grid-step: calc(
+    (100% + var(--_hielo-grid-twelve-gap)) /
+      (var(--_hielo-grid-span) + var(--_hielo-grid-fitted-offset))
+  );
+  grid-column-end: span calc(var(--_hielo-grid-span) + var(--_hielo-grid-fitted-offset));
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-1 {
+  --_hielo-grid-span: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-2 {
+  --_hielo-grid-span: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-3 {
+  --_hielo-grid-span: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-4 {
+  --_hielo-grid-span: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-5 {
+  --_hielo-grid-span: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-6 {
+  --_hielo-grid-span: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-7 {
+  --_hielo-grid-span: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-8 {
+  --_hielo-grid-span: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-9 {
+  --_hielo-grid-span: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-10 {
+  --_hielo-grid-span: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-11 {
+  --_hielo-grid-span: 11;
+}
+
+@container hielo-grid (inline-size >= 32rem) {
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-1 {
+    --_hielo-grid-span: 1;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-2 {
+    --_hielo-grid-span: 2;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-3 {
+    --_hielo-grid-span: 3;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-4 {
+    --_hielo-grid-span: 4;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-5 {
+    --_hielo-grid-span: 5;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-6 {
+    --_hielo-grid-span: 6;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-7 {
+    --_hielo-grid-span: 7;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-8 {
+    --_hielo-grid-span: 8;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-9 {
+    --_hielo-grid-span: 9;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-10 {
+    --_hielo-grid-span: 10;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-11 {
+    --_hielo-grid-span: 11;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-12 {
+    --_hielo-grid-span: 12;
+  }
+}
+
+@container hielo-grid (inline-size >= 48rem) {
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-1 {
+    --_hielo-grid-span: 1;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-2 {
+    --_hielo-grid-span: 2;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-3 {
+    --_hielo-grid-span: 3;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-4 {
+    --_hielo-grid-span: 4;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-5 {
+    --_hielo-grid-span: 5;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-6 {
+    --_hielo-grid-span: 6;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-7 {
+    --_hielo-grid-span: 7;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-8 {
+    --_hielo-grid-span: 8;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-9 {
+    --_hielo-grid-span: 9;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-10 {
+    --_hielo-grid-span: 10;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-11 {
+    --_hielo-grid-span: 11;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-12 {
+    --_hielo-grid-span: 12;
+  }
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-1 {
+  --_hielo-grid-offset: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-2 {
+  --_hielo-grid-offset: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-3 {
+  --_hielo-grid-offset: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-4 {
+  --_hielo-grid-offset: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-5 {
+  --_hielo-grid-offset: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-6 {
+  --_hielo-grid-offset: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-7 {
+  --_hielo-grid-offset: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-8 {
+  --_hielo-grid-offset: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-9 {
+  --_hielo-grid-offset: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-10 {
+  --_hielo-grid-offset: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-11 {
+  --_hielo-grid-offset: 11;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-1 {
+  --_hielo-grid-push: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-2 {
+  --_hielo-grid-push: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-3 {
+  --_hielo-grid-push: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-4 {
+  --_hielo-grid-push: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-5 {
+  --_hielo-grid-push: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-6 {
+  --_hielo-grid-push: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-7 {
+  --_hielo-grid-push: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-8 {
+  --_hielo-grid-push: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-9 {
+  --_hielo-grid-push: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-10 {
+  --_hielo-grid-push: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-11 {
+  --_hielo-grid-push: 11;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-1 {
+  --_hielo-grid-pull: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-2 {
+  --_hielo-grid-pull: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-3 {
+  --_hielo-grid-pull: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-4 {
+  --_hielo-grid-pull: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-5 {
+  --_hielo-grid-pull: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-6 {
+  --_hielo-grid-pull: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-7 {
+  --_hielo-grid-pull: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-8 {
+  --_hielo-grid-pull: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-9 {
+  --_hielo-grid-pull: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-10 {
+  --_hielo-grid-pull: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-11 {
+  --_hielo-grid-pull: 11;
+}
+
+.hielo-grid--twelve
+  > :is(
+    .hielo-grid-item--offset-1,
+    .hielo-grid-item--offset-2,
+    .hielo-grid-item--offset-3,
+    .hielo-grid-item--offset-4,
+    .hielo-grid-item--offset-5,
+    .hielo-grid-item--offset-6,
+    .hielo-grid-item--offset-7,
+    .hielo-grid-item--offset-8,
+    .hielo-grid-item--offset-9,
+    .hielo-grid-item--offset-10,
+    .hielo-grid-item--offset-11
+  ) {
+  margin-inline-start: calc(var(--_hielo-grid-fitted-offset) * var(--_hielo-grid-step));
+}
+
+.hielo-grid--twelve
+  > :is(
+    .hielo-grid-item--push-1,
+    .hielo-grid-item--push-2,
+    .hielo-grid-item--push-3,
+    .hielo-grid-item--push-4,
+    .hielo-grid-item--push-5,
+    .hielo-grid-item--push-6,
+    .hielo-grid-item--push-7,
+    .hielo-grid-item--push-8,
+    .hielo-grid-item--push-9,
+    .hielo-grid-item--push-10,
+    .hielo-grid-item--push-11,
+    .hielo-grid-item--pull-1,
+    .hielo-grid-item--pull-2,
+    .hielo-grid-item--pull-3,
+    .hielo-grid-item--pull-4,
+    .hielo-grid-item--pull-5,
+    .hielo-grid-item--pull-6,
+    .hielo-grid-item--pull-7,
+    .hielo-grid-item--pull-8,
+    .hielo-grid-item--pull-9,
+    .hielo-grid-item--pull-10,
+    .hielo-grid-item--pull-11
+  ) {
+  position: relative;
+  inset-inline-start: calc(
+    (var(--_hielo-grid-push) - var(--_hielo-grid-pull)) * var(--_hielo-grid-step)
+  );
+}
+
+/* ColumnLayout: a Grid that shows at most N columns, two by default. Its minimum is the wider of
+   the column token and the width at which exactly N tracks and their gaps fill the region, so
+   auto-fit never fits more than N; below the token, it reflows as Grid does. Every ColumnLayout
+   declares its own count, so a nested one never inherits an outer count, and a nested plain Grid
+   resets the minimum. The pixel under the exact track width keeps N tracks fitting despite
+   rounding; the tracks still stretch to fill the region. These rules follow Grid's so they
+   override its reset. */
+.hielo-column-layout {
+  --_hielo-column-layout-count: 2;
+  --_hielo-column-layout-gap: var(--hielo-space-4);
+  --_hielo-column-layout-min: initial;
+  --_hielo-grid-min: max(
+    var(--_hielo-column-layout-min, var(--hielo-grid-column-min)),
+    calc(
+      (100% - (var(--_hielo-column-layout-count) - 1) * var(--_hielo-column-layout-gap)) /
+        var(--_hielo-column-layout-count) - 1px
+    )
+  );
+}
+
+.hielo-column-layout--no-gap {
+  --_hielo-column-layout-gap: 0px;
+  gap: var(--_hielo-column-layout-gap);
+}
+
+.hielo-column-layout--columns-1 {
+  --_hielo-column-layout-count: 1;
+}
+
+.hielo-column-layout--columns-3 {
+  --_hielo-column-layout-count: 3;
+}
+
+.hielo-column-layout--columns-4 {
+  --_hielo-column-layout-count: 4;
+}
+
+@supports (column-rule-visibility-items: between) and (column-rule-break: intersection) {
+  .hielo-column-layout--dividers {
+    column-rule: 1px solid var(--hielo-color-border-control);
+    column-rule-break: intersection;
+    column-rule-visibility-items: between;
+  }
+}
+
+@supports not ((column-rule-visibility-items: between) and (column-rule-break: intersection)) {
+  .hielo-column-layout--dividers:has(> .hielo-column-layout__divider) {
+    position: relative;
+  }
+
+  .hielo-column-layout--dividers > .hielo-column-layout__divider {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_hielo-column-layout-gap) / -2);
+    inline-size: 0;
+    border-inline-start: 1px solid var(--hielo-color-border-control);
+    pointer-events: none;
+  }
+}
+
+/* Container: a padded group of its media, header, body and footer, in source order. */
+.hielo-container {
+  --_hielo-container-inset: var(--hielo-space-5);
+  --_hielo-container-header-offset: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hielo-space-4);
+  min-inline-size: 0;
+  padding: var(--_hielo-container-inset);
+}
+
+.hielo-container--fit-height {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.hielo-container--fit-height > * {
+  flex: none;
+}
+
+.hielo-container--fit-height > .hielo-container__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.hielo-container__region--flush {
+  margin-inline: calc(-1 * var(--_hielo-container-inset));
+}
+
+.hielo-container__region--flush:first-child {
+  margin-block-start: calc(-1 * var(--_hielo-container-inset));
+}
+
+.hielo-container__region--flush:last-child {
+  margin-block-end: calc(-1 * var(--_hielo-container-inset));
+}
+
+/* Side media: a full-bleed column at the inline start, with the other regions in the next one.
+   The empty last track turns the end inset into a column gap, so a percentage width is of the
+   whole container and flush regions reach the media and the end edge. A width that is not a
+   length or percentage computes to 33%; it clamps to 0 at least and, at most, to the width that
+   still leaves both gutters inside the container. The rows come from the
+   component (one per region given); the body row takes any height the media adds. */
+@property --_hielo-container-media-width {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 33%;
+}
+
+.hielo-container--media-side {
+  /* Reset on every side root, so a nested one never takes its outer row count. */
+  --_hielo-container-rows: auto minmax(0, 1fr) auto;
+  display: grid;
+  grid-template-columns:
+    min(
+      max(0px, var(--_hielo-container-media-width)),
+      calc(100% - 2 * var(--_hielo-container-inset))
+    )
+    minmax(0, 1fr) 0;
+  grid-template-rows: var(--_hielo-container-rows);
+  column-gap: var(--_hielo-container-inset);
+  padding-inline: 0;
+}
+
+.hielo-container--media-side > * {
+  grid-column: 2;
+}
+
+.hielo-container--media-side > .hielo-container__media {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  min-block-size: 0;
+  margin-block: calc(-1 * var(--_hielo-container-inset));
+  overflow: hidden;
+}
+
+.hielo-container--media-side > .hielo-container__media + .hielo-container__region--flush {
+  margin-block-start: calc(-1 * var(--_hielo-container-inset));
+}
+
+/* Without a body, the auto rows still fill the grid for the media to span. Keep the
+   fixed regions at their own heights and at opposite ends of the container. */
+.hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+  > .hielo-container__header {
+  align-self: start;
+}
+
+.hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+  > .hielo-container__footer {
+  align-self: end;
+}
+
+/* A wrapper opts its direct Container children into stacking based on the space
+   available to the wrapper. The same source order serves both layouts. */
+.hielo-container-query {
+  container: hielo-container / inline-size;
+}
+
+@container hielo-container (inline-size < 32rem) {
+  .hielo-container-query > .hielo-container--media-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    padding-inline: var(--_hielo-container-inset);
+  }
+
+  .hielo-container-query > .hielo-container--media-side > * {
+    grid-column: auto;
+  }
+
+  .hielo-container-query > .hielo-container--media-side > .hielo-container__media {
+    grid-row: auto;
+    margin-block: 0;
+    overflow: visible;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side
+    > .hielo-container__media
+    + .hielo-container__region--flush {
+    margin-block-start: 0;
+  }
+
+  .hielo-container-query > .hielo-container--media-side.hielo-container--fit-height {
+    display: flex;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side.hielo-container--fit-height
+    > .hielo-container__media {
+    flex-shrink: 1;
+    max-block-size: 33%;
+    overflow: hidden;
+  }
+
+  .hielo-container-query
+    > .hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+    > :is(.hielo-container__header, .hielo-container__footer) {
+    align-self: stretch;
+  }
+
+  .hielo-container-query
+    > .hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+    > .hielo-container__footer {
+    margin-block-start: auto;
+  }
+}
+
+/* Reserve the offset in normal flow so the pinned header cannot cover the first body
+   control before the user scrolls. Fitted bodies continue to scroll independently.
+   The header reads its Container's offset by ordinary inheritance, and every Container starts
+   at zero, so a nested one never takes its ancestor's. (Declaring the property non-inheriting
+   and passing it down with `inherit` pins a nested header at the ancestor's offset in Safari.) */
+@property --_hielo-container-header-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.hielo-container--sticky-header {
+  padding-block-start: calc(
+    var(--_hielo-container-inset) + max(0px, var(--_hielo-container-header-offset))
+  );
+}
+
+/* Give the sticky item the whole content column as its containing block. A separate
+   header grid row would constrain it to that row. */
+.hielo-container--sticky-header:not(.hielo-container--fit-height, .hielo-container--media-side) {
+  display: flex;
+  flex-direction: column;
+}
+
+.hielo-container--sticky-header.hielo-container--media-side:not(.hielo-container--fit-height) {
+  grid-template-rows: auto;
+}
+
+.hielo-container__sticky-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-4);
+  min-inline-size: 0;
+}
+
+.hielo-container__sticky-column > .hielo-container__body {
+  flex: 1;
+}
+
+.hielo-container--sticky-header:not(.hielo-container--fit-height) > .hielo-container__header,
+.hielo-container__sticky-column > .hielo-container__header {
+  position: sticky;
+  inset-block-start: max(0px, var(--_hielo-container-header-offset));
+  z-index: 2;
+  background: var(--hielo-color-background);
+}
+
+@container hielo-container (inline-size < 32rem) {
+  .hielo-container-query
+    > .hielo-container--sticky-header.hielo-container--media-side:not(
+      .hielo-container--fit-height
+    ) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hielo-container-query > .hielo-container--media-side > .hielo-container__sticky-column {
+    display: contents;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side
+    > .hielo-container__sticky-column
+    > .hielo-container__region--flush:first-child {
+    margin-block-start: 0;
+  }
+}
+
+/* Header: the title group and the actions, which wrap beneath it when the row is narrow. */
+.hielo-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--hielo-space-3);
+}
+
+/* A sticky Header covers the content scrolling beneath it, as the Cards sticky toolbar does. Its
+   offset never inherits into a nested Header, and a value that is not a length computes to 0. */
+@property --_hielo-header-sticky-offset {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.hielo-header--sticky {
+  position: sticky;
+  inset-block-start: var(--_hielo-header-sticky-offset);
+  z-index: 2;
+  background: var(--hielo-color-background);
+  container-name: hielo-header-sticky;
+  container-type: scroll-state;
+}
+
+/* Paint the title smaller while pinned, leaving its flow size and adjacent controls intact. */
+@container hielo-header-sticky scroll-state(stuck: block-start) {
+  :is(
+      .hielo-header--sticky > .hielo-header__title-group,
+      .hielo-header--sticky > .hielo-header__title-group > .hielo-space-between
+    )
+    > .hielo-header__heading {
+    scale: 0.9;
+    transform-origin: left center;
+
+    &:dir(rtl) {
+      transform-origin: right center;
+    }
+  }
+}
+
+.hielo-header__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-2);
+  min-inline-size: 0;
+}
+
+.hielo-header__heading {
+  margin: 0;
+}
+
+.hielo-header__description {
+  margin: 0;
+}
+
+.hielo-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hielo-space-2);
+}
+
+/* ContentLayout: page regions with optional inline gutters and a shared width. */
+.hielo-content-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hielo-space-6);
+  min-inline-size: 0;
+}
+
+.hielo-content-layout--inset {
+  box-sizing: border-box;
+  padding-inline: min(var(--hielo-space-4), 5%);
+}
+
+.hielo-content-layout--limited {
+  grid-template-columns: minmax(0, min(100%, var(--_hielo-content-max)));
+  justify-content: center;
+}
+
+.hielo-content-layout--overlap {
+  isolation: isolate;
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__header,
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header {
+  background-color: var(--hielo-color-surface);
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header,
+.hielo-content-layout--overlap > .hielo-content-layout__body {
+  position: relative;
+}
+
+/* Paint the gap after each header and extend the surface behind the start of the body. */
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header::before,
+.hielo-content-layout--overlap > .hielo-content-layout__body::before {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--hielo-space-6));
+  block-size: var(--hielo-space-6);
+  background-color: var(--hielo-color-surface);
+  pointer-events: none;
+  content: '';
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__body::before {
+  block-size: calc(var(--hielo-space-6) + min(100%, var(--hielo-space-3)));
+}
+
+/* Divider: a native rule in the control border colour; the parent spaces it. */
+.hielo-divider {
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--hielo-color-border-control);
+}
+
+.hielo-divider--vertical {
+  align-self: stretch;
+  border-block-start: 0;
+  border-inline-start: 1px solid var(--hielo-color-border-control);
+}
+
+.hielo-divider--labelled {
+  display: flex;
+  align-items: center;
+  gap: var(--hielo-space-3);
+  border-block-start: 0;
+}
+
+.hielo-divider--labelled::before,
+.hielo-divider--labelled::after {
+  content: '';
+  flex: 1;
+  min-inline-size: min(10%, var(--hielo-space-2));
+  border-block-start: 1px solid var(--hielo-color-border-control);
+}
+
+.hielo-divider__label {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+/* List: the application's items spaced by a step, two by default; plain drops markers and indent. */
+.hielo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-2);
+  margin: 0;
+}
+
+.hielo-list--plain {
+  padding: 0;
+  list-style: none;
+}
+
+.hielo-list--size-1 {
+  gap: var(--hielo-space-1);
+}
+
+.hielo-list--size-3 {
+  gap: var(--hielo-space-3);
+}
+
+.hielo-list--size-4 {
+  gap: var(--hielo-space-4);
+}
+
+.hielo-list--size-5 {
+  gap: var(--hielo-space-5);
+}
+
+.hielo-list--size-6 {
+  gap: var(--hielo-space-6);
+}
+
+.hielo-list--divided > li + li {
+  border-block-start: 1px solid var(--hielo-color-border-control);
+}
+
+.hielo-list--item-padding-1 > li {
+  padding-block: var(--hielo-space-1);
+}
+
+.hielo-list--item-padding-2 > li {
+  padding-block: var(--hielo-space-2);
+}
+
+.hielo-list--item-padding-3 > li {
+  padding-block: var(--hielo-space-3);
+}
+
+.hielo-list--item-padding-4 > li {
+  padding-block: var(--hielo-space-4);
+}
+
+.hielo-list--item-padding-5 > li {
+  padding-block: var(--hielo-space-5);
+}
+
+.hielo-list--item-padding-6 > li {
+  padding-block: var(--hielo-space-6);
+}
+
+/* A structured item inside its `li`, which stays a list item and keeps its marker: an icon, then
+   content with actions pushed to its end and wrapping beneath it, then secondary content. A
+   region the item leaves empty takes no space. */
+.hielo-list-item {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--hielo-space-2);
+}
+
+.hielo-list-item__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.hielo-list-item__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--hielo-space-2);
+}
+
+.hielo-list-item__content {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.hielo-list-item__actions {
+  margin-inline-start: auto;
+}
+
+.hielo-list-item__secondary {
+  color: var(--hielo-color-text-secondary);
+  font-size: var(--hielo-font-size-1);
+}
+
+.hielo-list-item__icon:empty,
+.hielo-list-item__actions:empty,
+.hielo-list-item__secondary:empty {
+  display: none;
+}
+
+.hielo-list-item__reorder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hielo-space-1);
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.hielo-list-item__grip {
+  display: inline-grid;
+  min-inline-size: var(--hielo-control-height);
+  min-block-size: var(--hielo-control-height);
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.hielo-list > li[data-list-reorder-key][data-dragging] {
+  background: var(--hielo-color-surface-hover);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='before'] {
+  box-shadow: inset 0 2px 0 var(--hielo-color-focus-ring);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='after'] {
+  box-shadow: inset 0 -2px 0 var(--hielo-color-focus-ring);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='refused'] {
+  outline: 1px dashed var(--hielo-color-border);
+  outline-offset: -1px;
+}
+
+@media (forced-colors: active) {
+  .hielo-list > li[data-list-reorder-key][data-drop='before'] {
+    border-block-start: 2px solid Highlight;
+  }
+
+  .hielo-list > li[data-list-reorder-key][data-drop='after'] {
+    border-block-end: 2px solid Highlight;
+  }
+}
+
+/* Avatar: a picture, initials or the person glyph in an accent circle the height of a control. */
+.hielo-avatar {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--hielo-control-height);
+  block-size: var(--hielo-control-height);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--hielo-color-accent);
+  color: var(--hielo-color-text-on-accent);
+  font-size: var(--hielo-font-size-1);
+  font-weight: var(--hielo-font-weight-strong);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+/* The picture fills the circle, cropped to it, in place of the initials. */
+.hielo-avatar__image {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+
+/* Keep a pending native image in the viewport so lazy loading can start. */
+.hielo-avatar__image--pending {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+/* Link, and every unclassed link in TextContent at no weight: the accent colour, underlined,
+   with the focus ring. */
+.hielo-link,
+:where(.hielo-text-content a:not([class])) {
+  color: var(--hielo-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.hielo-link:hover,
+:where(.hielo-text-content a:not([class]):hover) {
+  color: var(--hielo-color-accent-hover);
+}
+
+.hielo-link:focus-visible,
+:where(.hielo-text-content a:not([class]):focus-visible) {
+  outline: var(--hielo-focus-ring-width) solid var(--hielo-color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--hielo-radius-1);
+}
+
+.hielo-link--navigation {
+  text-decoration-line: none;
+}
+
+.hielo-link--navigation:is(:hover, :focus-visible, :active) {
+  text-decoration-line: underline;
+}
+
+.hielo-link__external {
+  margin-inline-start: var(--hielo-space-2);
+}
+
+/* TextContent: defaults for the unclassed native prose inside it. An element with a class is a
+   component's or the application's own and keeps its styling, so an embedded widget, a List
+   included, is untouched. Every selector is wholly inside :where(), so any application rule
+   wins. Blocks are spaced by collapsing margins; the first and last touch the container; long
+   code wraps rather than scrolling, so no part of it is out of keyboard reach. */
+.hielo-text-content {
+  min-inline-size: 0;
+  line-height: var(--hielo-line-height);
+}
+
+:where(.hielo-text-content)
+  :where(h1, h2, h3, h4, h5, h6, p, ul, ol, pre, blockquote):where(:not([class])) {
+  margin-block: 0 var(--hielo-space-4);
+}
+
+:where(.hielo-text-content) :where(h1, h2, h3, h4, h5, h6):where(:not([class])) {
+  margin-block-start: var(--hielo-space-6);
+  font-weight: var(--hielo-font-weight-strong);
+  line-height: 1.25;
+}
+
+:where(.hielo-text-content) :where(h1, h2):where(:not([class])) {
+  font-size: var(--hielo-font-size-3);
+}
+
+:where(.hielo-text-content) :where(h3, h4, h5, h6):where(:not([class])) {
+  font-size: var(--hielo-font-size-2);
+}
+
+:where(.hielo-text-content) :where(ul, ol):where(:not([class])) {
+  padding-inline-start: var(--hielo-space-6);
+}
+
+:where(.hielo-text-content) :where(ul, ol):where(:not([class])) > :where(li + li) {
+  margin-block-start: var(--hielo-space-2);
+}
+
+:where(.hielo-text-content) :where(code, pre):where(:not([class])) {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.92em;
+  background: var(--hielo-color-surface-hover);
+  border-radius: var(--hielo-radius-1);
+}
+
+:where(.hielo-text-content) :where(code):where(:not([class])) {
+  padding-inline: var(--hielo-space-2);
+}
+
+:where(.hielo-text-content) :where(pre):where(:not([class])) {
+  padding: var(--hielo-space-4);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+:where(.hielo-text-content) :where(pre:not([class]) code) {
+  padding: 0;
+  font-size: inherit;
+  background: none;
+}
+
+:where(.hielo-text-content) :where(blockquote):where(:not([class])) {
+  margin-inline: 0;
+  padding-inline-start: var(--hielo-space-4);
+  border-inline-start: 3px solid var(--hielo-color-border-control);
+  color: var(--hielo-color-text-secondary);
+}
+
+:where(.hielo-text-content) > :where(:first-child:not([class])) {
+  margin-block-start: 0;
+}
+
+:where(.hielo-text-content) > :where(:last-child:not([class])) {
+  margin-block-end: 0;
+}

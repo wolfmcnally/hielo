@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": true,
+    "verbatimModuleSyntax": true,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "paths": {
+      "@wolfmcnally/hielo-core": ["./packages/core/src/index.ts"],
+      "@wolfmcnally/hielo": ["./packages/svelte/src/lib/index.ts"],
+      "@wolfmcnally/hielo/state": ["./packages/svelte/src/lib/state/index.ts"],
+      "@wolfmcnally/hielo/locale/*": ["./packages/svelte/src/lib/locale/packs/*.ts"]
+    }
+  }
+}

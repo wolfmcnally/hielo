@@ -1,0 +1,6 @@
+#!/bin/sh
+# Type checks, lint, the package builds, dependency checks, formatting and the whole suite.
+set -eu
+here=$(dirname "$0")
+for step in typecheck lint build check-deps format; do "$here/pnpm" run --silent "$step"; done
+exec "$here/test"

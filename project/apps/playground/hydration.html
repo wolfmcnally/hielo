@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hydration fixture</title>
+  </head>
+  <body>
+    <main id="app"><!--ssr-outlet--></main>
+    <script>
+      // Records the server-rendered nodes and their state before the client hydrates them.
+      (function () {
+        var rows = Array.prototype.slice.call(document.querySelectorAll('.probe-flat tbody tr'));
+        window.hieloServer = {
+          rows: rows,
+          sort: document.querySelector('.probe-flat thead button'),
+          checkbox: document.querySelector('.probe-flat thead input'),
+          text: rows.map(function (row) {
+            return row.textContent;
+          }),
+          // Each header's sort state and each selection control's checked state, by identity.
+          headers: Array.prototype.map.call(
+            document.querySelectorAll('.probe-flat thead th'),
+            function (th) {
+              return [
+                th.dataset.columnKey || '#' + th.dataset.columnKind,
+                th.getAttribute('aria-sort'),
+              ];
+            },
+          ),
+          checks: Array.prototype.map.call(
+            document.querySelectorAll('.probe-flat input.hielo-selection'),
+            function (input) {
+              return [input.getAttribute('aria-label'), input.checked];
+            },
+          ),
+        };
+        // The hierarchy's rows and tree items, with their hierarchy attributes.
+        var nodes = Array.prototype.slice.call(
+          document.querySelectorAll(
+            '.probe-hierarchy tbody tr, .probe-hierarchy [role="treeitem"]',
+          ),
+        );
+        // The locale probe's cell text, as the server formatted it.
+        window.hieloServerLocale = Array.prototype.map.call(
+          document.querySelectorAll('.probe-locale tbody :is(th, td)'),
+          function (cell) {
+            return cell.textContent.trim();
+          },
+        );
+        // The paragraph's span content and live region, as the browser parsed the server markup.
+        window.hieloServerLive = document.querySelector('.probe-live > span[aria-live]');
+        window.hieloServerLiveSource = document.querySelector(
+          '.probe-live > span:not([aria-live])',
+        );
+        window.hieloServerLiveText = window.hieloServerLive && window.hieloServerLive.textContent;
+        window.hieloServerLiveParagraph = document.querySelector('.probe-live').textContent;
+        // The open-ended pager's sequential current page, as the server rendered it.
+        window.hieloServerPager = document.querySelector('.probe-pager .hielo-pagination__current');
+        // Its server-rendered Previous button, which hydration must adopt as the same node.
+        window.hieloServerStep = document.querySelector('.probe-pager .hielo-pagination__step');
+        window.hieloServerHierarchy = {
+          nodes: nodes,
+          attributes: nodes.map(function (node) {
+            return ['aria-level', 'aria-posinset', 'aria-setsize', 'aria-expanded'].map(
+              function (name) {
+                return node.getAttribute(name);
+              },
+            );
+          }),
+        };
+      })();
+    </script>
+    <script type="module" src="/src/hydration/client.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Strict: no inline scripts or styles, so a control that needs either is caught. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'"
+    />
+    <title>Form fixture</title>
+  </head>
+  <body>
+    <a href="#sort-order">Jump to sort order</a>
+    <main id="app"><!--ssr-outlet--></main>
+    <script type="module" src="/src/hydration/forms-client.ts"></script>
+  </body>
+</html>

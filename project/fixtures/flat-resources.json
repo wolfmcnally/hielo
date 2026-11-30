@@ -1,0 +1,78 @@
+{
+  "description": "A flat collection of storage volumes: roots only, no hierarchy. Display names are not unique; identities are.",
+  "adr": ["ADR-005"],
+  "records": [
+    {
+      "id": "volume:vol-0001",
+      "parentId": null,
+      "name": "build-cache",
+      "kind": "volume",
+      "size": 107374182400,
+      "modified": "2026-11-20T08:00:00Z",
+      "status": "in-use"
+    },
+    {
+      "id": "volume:vol-0002",
+      "parentId": null,
+      "name": "build-cache",
+      "kind": "volume",
+      "size": 53687091200,
+      "modified": "2026-10-02T14:30:00Z",
+      "status": "available"
+    },
+    {
+      "id": "volume:vol-0003",
+      "parentId": null,
+      "name": "postgres-data",
+      "kind": "volume",
+      "size": 536870912000,
+      "modified": "2026-11-22T23:10:00Z",
+      "status": "in-use"
+    },
+    {
+      "id": "volume:vol-0004",
+      "parentId": null,
+      "name": "logs-archive",
+      "kind": "volume",
+      "size": 2199023255552,
+      "modified": "2025-12-31T23:59:00Z",
+      "status": "available"
+    },
+    {
+      "id": "volume:vol-0005",
+      "parentId": null,
+      "name": "scratch",
+      "kind": "volume",
+      "size": 10737418240,
+      "modified": "2026-11-23T09:15:00Z",
+      "status": "creating"
+    },
+    {
+      "id": "volume:vol-0006",
+      "parentId": null,
+      "name": "media-originals",
+      "kind": "volume",
+      "size": 1099511627776,
+      "modified": "2026-06-30T12:00:00Z",
+      "status": "in-use"
+    },
+    {
+      "id": "volume:vol-0007",
+      "parentId": null,
+      "name": "tmp",
+      "kind": "volume",
+      "size": 5368709120,
+      "modified": "2026-11-01T00:00:00Z",
+      "status": "deleting"
+    },
+    {
+      "id": "volume:vol-0008",
+      "parentId": null,
+      "name": "backups",
+      "kind": "volume",
+      "size": 4398046511104,
+      "modified": "2026-11-21T03:00:00Z",
+      "status": "error"
+    }
+  ]
+}

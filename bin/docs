@@ -1,0 +1,7 @@
+#!/bin/sh
+# Builds, checks and serves the manual (see documentation.toml). `./bin/docs setup` installs mdBook.
+# uv supplies a Python new enough for the builder.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+cd "$root"
+exec uv run --no-project --python ">=3.11" python "$root/lib/agentic_starter/documentation.py" "$@"

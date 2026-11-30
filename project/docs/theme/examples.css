@@ -1,0 +1,137 @@
+.hielo-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 215px), 1fr));
+  gap: 1.25rem;
+  margin: 1.5rem 0 2.5rem;
+}
+
+.hielo-card,
+.hielo-example {
+  border: 1px solid var(--table-border-color);
+  border-radius: 0.65rem;
+  min-width: 0;
+}
+
+.hielo-card h3 {
+  margin: 0.8rem 1rem 0;
+  font-size: 1.1em;
+}
+
+.hielo-card p {
+  margin: 0.35rem 1rem 1rem;
+}
+
+.hielo-thumbnail {
+  display: grid;
+  align-items: safe center;
+  border-radius: 0.6rem 0.6rem 0 0;
+  height: 11rem;
+  overflow: hidden;
+}
+
+/* Show the data rather than its surrounding controls in the small thumbnails. */
+.hielo-thumbnail .hielo-cards__toolbar,
+.hielo-thumbnail .hielo-table__toolbar {
+  display: none;
+}
+
+.hielo-example {
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+}
+
+.hielo-example-tools:not(:empty) {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.hielo-gallery-tools,
+.hielo-example-tools {
+  text-align: start;
+}
+
+.hielo-gallery-tools label,
+.hielo-example-tools label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35em;
+  max-inline-size: 100%;
+}
+
+.hielo-gallery-tools select,
+.hielo-example-tools select {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+/* Every variant name stays visible; the choices wrap rather than hide on narrow screens. */
+.hielo-example-variants {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+/* The demo takes the full content width, with its source below it. */
+.hielo-example-panes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.hielo-example-panes > :first-child {
+  border-radius: 0.35rem;
+  min-width: 0;
+}
+
+.hielo-example-source {
+  min-width: 0;
+}
+
+.hielo-example-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+
+.hielo-example-source pre {
+  margin-bottom: 0;
+  text-align: start;
+}
+
+.hielo-example-source code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-block-size: 28rem;
+  overflow: auto;
+}
+
+.hielo-example button {
+  font: inherit;
+  color: var(--fg);
+  background: var(--bg);
+  border: 1px solid var(--sidebar-fg);
+  border-radius: 0.3rem;
+  padding: 0.3em 0.55em;
+}
+
+/* The current variant inverts the text colours and is underlined, a cue forced colours keep. */
+.hielo-example-variants [aria-pressed='true'] {
+  border-color: var(--fg);
+  background: var(--fg);
+  color: var(--bg);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.hielo-example [role='status'] {
+  margin-inline-start: 0.5em;
+}
+
+@media print {
+  .hielo-thumbnail {
+    display: none;
+  }
+}

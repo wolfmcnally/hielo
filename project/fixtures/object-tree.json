@@ -1,0 +1,129 @@
+{
+  "description": "S3-like hierarchy: synthetic prefix nodes and objects. A folder-marker object (object:media/) is a distinct resource from the synthetic prefix it resembles (prefix:media/). prefix:empty/ has no children; prefix:archive/ has children that are not loaded.",
+  "adr": ["ADR-005"],
+  "records": [
+    {
+      "id": "prefix:logs/",
+      "parentId": null,
+      "name": "logs/",
+      "kind": "prefix",
+      "hasChildren": true
+    },
+    {
+      "id": "prefix:media/",
+      "parentId": null,
+      "name": "media/",
+      "kind": "prefix",
+      "hasChildren": true
+    },
+    {
+      "id": "object:media/",
+      "parentId": null,
+      "name": "media/",
+      "kind": "object",
+      "size": 0,
+      "modified": "2026-10-01T09:00:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "object:readme.txt",
+      "parentId": null,
+      "name": "readme.txt",
+      "kind": "object",
+      "size": 1834,
+      "modified": "2026-09-14T16:20:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "object:config.json",
+      "parentId": null,
+      "name": "config.json",
+      "kind": "object",
+      "size": 412,
+      "modified": "2026-11-02T08:05:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "prefix:empty/",
+      "parentId": null,
+      "name": "empty/",
+      "kind": "prefix",
+      "hasChildren": false
+    },
+    {
+      "id": "prefix:archive/",
+      "parentId": null,
+      "name": "archive/",
+      "kind": "prefix",
+      "hasChildren": true
+    },
+    {
+      "id": "object:logs/2026-11-01.log",
+      "parentId": "prefix:logs/",
+      "name": "2026-11-01.log",
+      "kind": "object",
+      "size": 52011,
+      "modified": "2026-11-01T23:59:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "object:logs/2026-11-02.log",
+      "parentId": "prefix:logs/",
+      "name": "2026-11-02.log",
+      "kind": "object",
+      "size": 48770,
+      "modified": "2026-11-02T23:59:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "prefix:logs/old/",
+      "parentId": "prefix:logs/",
+      "name": "old/",
+      "kind": "prefix",
+      "hasChildren": true
+    },
+    {
+      "id": "object:logs/old/2025-12-31.log",
+      "parentId": "prefix:logs/old/",
+      "name": "2025-12-31.log",
+      "kind": "object",
+      "size": 61002,
+      "modified": "2025-12-31T23:59:00Z",
+      "storageClass": "GLACIER"
+    },
+    {
+      "id": "prefix:media/2026/",
+      "parentId": "prefix:media/",
+      "name": "2026/",
+      "kind": "prefix",
+      "hasChildren": true
+    },
+    {
+      "id": "object:media/cover.png",
+      "parentId": "prefix:media/",
+      "name": "cover.png",
+      "kind": "object",
+      "size": 230400,
+      "modified": "2026-03-03T10:00:00Z",
+      "storageClass": "STANDARD_IA"
+    },
+    {
+      "id": "object:media/2026/launch.mp4",
+      "parentId": "prefix:media/2026/",
+      "name": "launch.mp4",
+      "kind": "object",
+      "size": 18874368,
+      "modified": "2026-06-30T12:00:00Z",
+      "storageClass": "STANDARD"
+    },
+    {
+      "id": "object:media/2026/poster.png",
+      "parentId": "prefix:media/2026/",
+      "name": "poster.png",
+      "kind": "object",
+      "size": 1048576,
+      "modified": "2026-06-29T12:00:00Z",
+      "storageClass": "STANDARD"
+    }
+  ]
+}

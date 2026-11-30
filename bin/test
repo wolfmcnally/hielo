@@ -1,0 +1,16 @@
+#!/bin/sh
+# Runs the whole suite, or only the tests at the given paths (project/... or workspace-relative).
+# The whole suite includes the manual's browser tests, so it builds the manual first.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+if [ $# -eq 0 ]; then
+  "$root/bin/docs" build > /dev/null
+fi
+if [ -d "$root/.kickoff/manual" ]; then
+  export HIELO_MANUAL_DIR="$root/.kickoff/manual"
+fi
+for argument do
+  shift
+  set -- "$@" "${argument#project/}"
+done
+exec "$root/bin/pnpm" test "$@"

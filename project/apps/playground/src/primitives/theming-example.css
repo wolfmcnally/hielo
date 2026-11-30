@@ -1,0 +1,30 @@
+/* A branded "Harbour" region. Its theme-specific values sit on the element that carries
+   data-hielo-theme, so they follow that boundary and win over the default theme whatever the
+   stylesheet order. They apply only while forced colours are off, so a forced-colours user
+   still gets the theme's system colours. */
+@media (forced-colors: none) {
+  .hielo-example-brand[data-hielo-theme='light'] {
+    --hielo-color-accent: #0b6e69;
+    --hielo-color-accent-hover: #095a56;
+    --hielo-color-focus-ring: #0b6e69;
+    --hielo-color-text-on-accent: #ffffff;
+    --hielo-color-surface: #fbfdfc;
+    --hielo-color-surface-raised: #ffffff;
+    --hielo-color-surface-hover: #e2f0ee;
+  }
+
+  .hielo-example-brand[data-hielo-theme='dark'] {
+    --hielo-color-accent: #5fd3c6;
+    --hielo-color-accent-hover: #8ae0d6;
+    --hielo-color-focus-ring: #5fd3c6;
+    --hielo-color-text-on-accent: #06201d;
+    --hielo-color-surface: #132321;
+    --hielo-color-surface-raised: #1a2e2b;
+    --hielo-color-surface-hover: #223d39;
+  }
+}
+
+/* A global token: the same in both themes, and it passes through nested boundaries. */
+.hielo-example-brand {
+  --hielo-radius-2: 14px;
+}

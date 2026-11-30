@@ -1,0 +1,355 @@
+/*
+ * The component dependency graphs that ./bin/component-graph writes into the manual.
+ * Each figure carries two drawings of the same graph, 736 and 272 px wide; the figure is a
+ * size container, and only the drawing that fits the column is displayed, so labels stay at
+ * the body text's size and the page never scrolls sideways.
+ */
+.cg-figure {
+  --cg-implemented: #f2d27a;
+  --cg-in-progress: #a9cdf5;
+  --cg-planned: #a8dcae;
+  --cg-ink: #161616;
+  --cg-line: var(--fg);
+  --cg-focus: var(--links);
+  container-type: inline-size;
+  margin: 1.5em 0;
+}
+.coal .cg-figure,
+.navy .cg-figure,
+.ayu .cg-figure {
+  --cg-implemented: #d9b75a;
+  --cg-in-progress: #8db6e6;
+  --cg-planned: #8ec897;
+}
+
+.cg-viewport {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.cg-svg {
+  display: block;
+  max-width: none;
+  overflow: visible;
+}
+.cg-svg.cg-wide {
+  display: none;
+}
+@container (min-width: 736px) {
+  .cg-svg.cg-wide {
+    display: block;
+  }
+  .cg-svg.cg-narrow {
+    display: none;
+  }
+}
+
+.cg-svg text {
+  font-family: inherit;
+  font-size: 1em;
+}
+.cg-name {
+  fill: var(--cg-ink);
+  text-anchor: middle;
+}
+.cg-heading {
+  fill: var(--fg);
+  font-weight: 600;
+}
+.cg-box {
+  stroke: var(--cg-line);
+  stroke-width: 1.5;
+}
+.cg-inner {
+  fill: none;
+  stroke: var(--cg-line);
+  stroke-width: 1;
+}
+.cg-implemented .cg-box {
+  fill: var(--cg-implemented);
+}
+.cg-in-progress .cg-box {
+  fill: var(--cg-in-progress);
+}
+.cg-planned .cg-box {
+  fill: var(--cg-planned);
+}
+.cg-glyph {
+  fill: var(--cg-ink);
+}
+.cg-glyph-ring {
+  fill: none;
+  stroke: var(--cg-ink);
+  stroke-width: 1.2;
+}
+.cg-edge {
+  fill: none;
+  stroke: var(--cg-line);
+  stroke-width: 1.2;
+  opacity: 0.6;
+}
+.cg-arrowhead {
+  fill: var(--cg-line);
+}
+.cg-node {
+  -webkit-tap-highlight-color: transparent;
+  text-decoration: none;
+}
+
+.cg-node:focus {
+  outline: none;
+}
+.cg-node:focus-visible .cg-box,
+.cg-node:hover .cg-box {
+  stroke: var(--cg-focus);
+  stroke-width: 3;
+}
+
+/* Tracing, set by the script: the component, its users (solid) and its dependencies (dashed)
+   stay bright; everything else stays visible but dimmed. */
+.cg-figure {
+  --cg-user: #9c3b12;
+  --cg-dep: #1d5aa6;
+}
+.coal .cg-figure,
+.navy .cg-figure,
+.ayu .cg-figure {
+  --cg-user: #f0a27a;
+  --cg-dep: #8fbdf0;
+}
+.cg-svg.cg-tracing .cg-edge {
+  opacity: 0.12;
+}
+.cg-svg.cg-tracing .cg-node {
+  opacity: 0.3;
+}
+.cg-svg.cg-tracing .cg-node.cg-on,
+.cg-svg.cg-tracing .cg-edge.cg-on {
+  opacity: 1;
+}
+.cg-edge.cg-in {
+  stroke: var(--cg-user);
+  stroke-width: 2.5;
+}
+.cg-edge.cg-out {
+  stroke: var(--cg-dep);
+  stroke-width: 2.5;
+  stroke-dasharray: 7 4;
+}
+.cg-node.cg-self .cg-box {
+  stroke: var(--cg-focus);
+  stroke-width: 4;
+}
+.cg-node.cg-user .cg-box {
+  stroke: var(--cg-user);
+  stroke-width: 3;
+}
+.cg-node.cg-dep .cg-box {
+  stroke: var(--cg-dep);
+  stroke-width: 3;
+  stroke-dasharray: 7 4;
+}
+
+/* The selection panel and hint exist only when the script runs. The panel is fixed to the
+   bottom of the window (a sheet at phone width, a card on a wide window), so it is in view
+   wherever the selected component sits in a tall drawing; mdBook's scrolling content box
+   rules out sticky positioning. */
+.cg-hint {
+  margin: 0 0 0.5em;
+}
+.cg-panel {
+  position: fixed;
+  z-index: 20;
+  inset-inline: 8px;
+  bottom: 8px;
+  max-height: 40vh;
+  overflow-y: auto;
+  padding: 0.6em 0.8em;
+  color: var(--fg);
+  background: var(--bg);
+  border: 2px solid var(--cg-focus);
+  border-radius: 8px;
+  box-shadow: 0 4px 18px rgb(0 0 0 / 0.25);
+}
+@media (min-width: 720px) {
+  .cg-panel {
+    inset-inline: auto 16px;
+    bottom: 16px;
+    width: 380px;
+  }
+}
+.cg-panel-title:focus {
+  outline: 3px solid var(--cg-focus);
+  outline-offset: 2px;
+}
+.cg-panel p {
+  margin: 0.2em 0;
+}
+.cg-panel ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em;
+  margin: 0.2em 0 0.4em;
+  padding: 0;
+  list-style: none;
+}
+.cg-panel-heading {
+  font-weight: 600;
+}
+.cg-panel-users .cg-panel-heading {
+  color: var(--cg-user);
+}
+.cg-panel-uses .cg-panel-heading {
+  color: var(--cg-dep);
+}
+.cg-panel button,
+.cg-panel .cg-open {
+  font: inherit;
+  min-block-size: 2.75em;
+  padding: 0 0.7em;
+  color: var(--fg);
+  background: var(--theme-hover);
+  border: 1px solid var(--fg);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cg-panel-uses button {
+  border-style: dashed;
+}
+.cg-panel .cg-open {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-end: 0.5em;
+  color: var(--links);
+  text-decoration: none;
+  font-weight: 600;
+}
+.cg-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+}
+
+.cg-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em 1.2em;
+  margin-block-end: 0.8em;
+}
+.cg-key::before {
+  content: '';
+  display: inline-block;
+  inline-size: 1.4em;
+  block-size: 0.9em;
+  margin-inline-end: 0.4em;
+  vertical-align: -0.1em;
+  border: 1.5px solid var(--fg);
+  box-sizing: border-box;
+}
+.cg-key.cg-public::before {
+  border-radius: 0.35em;
+}
+.cg-key.cg-internal::before {
+  border: 4px double var(--fg);
+}
+.cg-key.cg-implemented::before {
+  background: var(--cg-implemented);
+}
+.cg-key.cg-in-progress::before {
+  background: var(--cg-in-progress);
+}
+.cg-key.cg-planned::before {
+  background: var(--cg-planned);
+}
+.cg-key.cg-traced-user::before,
+.cg-key.cg-traced-dep::before {
+  block-size: 0;
+  border: none;
+  border-block-start: 3px solid var(--cg-user);
+  vertical-align: middle;
+}
+.cg-key.cg-traced-dep::before {
+  border-block-start: 3px dashed var(--cg-dep);
+}
+
+.cg-figure figcaption {
+  margin-block-start: 0.5em;
+  font-style: italic;
+}
+
+/* The toolbar exists only when the script runs. */
+.cg-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin-block-end: 0.5em;
+}
+.cg-toolbar button {
+  font: inherit;
+  min-inline-size: 2.75em;
+  min-block-size: 2.75em;
+  padding: 0 0.7em;
+  color: var(--fg);
+  background: var(--theme-hover);
+  border: 1px solid var(--fg);
+  border-radius: 4px;
+  cursor: pointer;
+}
+.cg-toolbar button:focus-visible,
+.cg-panel button:focus-visible,
+.cg-panel a:focus-visible,
+.cg-viewport:focus-visible {
+  outline: 3px solid var(--cg-focus);
+  outline-offset: 2px;
+}
+.cg-viewport.cg-panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
+@media (forced-colors: active) {
+  .cg-box,
+  .cg-implemented .cg-box,
+  .cg-in-progress .cg-box,
+  .cg-planned .cg-box {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .cg-inner,
+  .cg-glyph-ring {
+    stroke: CanvasText;
+  }
+  .cg-name,
+  .cg-heading,
+  .cg-glyph,
+  .cg-arrowhead {
+    fill: CanvasText;
+  }
+  .cg-edge {
+    stroke: CanvasText;
+    opacity: 1;
+  }
+  .cg-node:focus-visible .cg-box,
+  .cg-node:hover .cg-box,
+  .cg-node.cg-on .cg-box,
+  .cg-svg.cg-tracing .cg-edge.cg-on {
+    stroke: Highlight;
+  }
+}
+
+@media print {
+  .cg-toolbar,
+  .cg-hint,
+  .cg-panel {
+    display: none;
+  }
+  /* Paper does not scroll: the drawing returns to its own size, within the column, whatever
+     the screen's zoom set. */
+  .cg-viewport {
+    overflow: visible;
+  }
+  .cg-svg {
+    width: auto !important;
+    height: auto !important;
+    max-width: 100%;
+  }
+}

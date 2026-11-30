@@ -1,0 +1,45 @@
+{
+  "exact": {
+    "flatRenderedRows": 29,
+    "flatRegionNodes": 300,
+    "deepTreeRenderedItems": 49,
+    "remoteTreeRenderedItems": 29,
+    "deepTreeNodes": 600,
+    "wideTreeRenderedItems": 30,
+    "wideTreeNodes": 400
+  },
+  "profiles": {
+    "Apple M5 Max | darwin 27.0.0 | chromium 159.0.8154.6": {
+      "timings": {
+        "initialRenderFlat100k": {
+          "medianMs": 112.6,
+          "ceilingMs": 282
+        },
+        "ctrlEndFlat100k": {
+          "medianMs": 29.3,
+          "ceilingMs": 74
+        },
+        "arrowDownFlat100k": {
+          "medianMs": 28,
+          "ceilingMs": 70
+        },
+        "sortFlat100k": {
+          "medianMs": 291.7,
+          "ceilingMs": 730
+        },
+        "filterFlat100k": {
+          "medianMs": 45.3,
+          "ceilingMs": 114
+        },
+        "expandAllDeepTree": {
+          "medianMs": 31.9,
+          "ceilingMs": 80
+        },
+        "firstPageRemoteTree": {
+          "medianMs": 455.6,
+          "ceilingMs": 1139
+        }
+      }
+    }
+  }
+}

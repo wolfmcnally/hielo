@@ -1,0 +1,204 @@
+{
+  "description": "Hierarchical pagination and ancestor-retaining filtering over object-tree.json. Each scenario starts from the user's expansion in `expanded` and applies its steps in order; every step states its full query. Pages count root rows only and expanded descendants follow their root without taking a page slot. Sorting is stable and local to each sibling group. A filter shows the union of matching rows and their ancestor chains, reveals every matching branch through its ancestors without changing the user's expansion, and omits rows that neither match nor lead to a match. In these vectors text matches a case-insensitive substring of the record name; full text semantics are Phase 2's to specify.",
+  "adr": ["ADR-002"],
+  "dataset": "object-tree.json",
+  "scenarios": [
+    {
+      "name": "top-level paging carries each root's expanded descendants",
+      "expanded": ["prefix:logs/", "prefix:logs/old/", "prefix:media/"],
+      "steps": [
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 1, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:archive/", "depth": 0, "context": false },
+              { "id": "object:config.json", "depth": 0, "context": false },
+              { "id": "prefix:empty/", "depth": 0, "context": false }
+            ],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:logs/", "prefix:logs/old/", "prefix:media/"]
+          }
+        },
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 2, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:logs/", "depth": 0, "context": false },
+              { "id": "object:logs/2026-11-01.log", "depth": 1, "context": false },
+              { "id": "object:logs/2026-11-02.log", "depth": 1, "context": false },
+              { "id": "prefix:logs/old/", "depth": 1, "context": false },
+              { "id": "object:logs/old/2025-12-31.log", "depth": 2, "context": false },
+              { "id": "prefix:media/", "depth": 0, "context": false },
+              { "id": "prefix:media/2026/", "depth": 1, "context": false },
+              { "id": "object:media/cover.png", "depth": 1, "context": false },
+              { "id": "object:media/", "depth": 0, "context": false }
+            ],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:logs/", "prefix:logs/old/", "prefix:media/"]
+          }
+        },
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 3, "size": 3 }
+          },
+          "expect": {
+            "rows": [{ "id": "object:readme.txt", "depth": 0, "context": false }],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:logs/", "prefix:logs/old/", "prefix:media/"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "descending sort reorders each sibling group; the equal-named prefix keeps its source order before the marker object",
+      "expanded": ["prefix:media/"],
+      "steps": [
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "desc" }],
+            "page": { "kind": "offset", "index": 1, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "object:readme.txt", "depth": 0, "context": false },
+              { "id": "prefix:media/", "depth": 0, "context": false },
+              { "id": "object:media/cover.png", "depth": 1, "context": false },
+              { "id": "prefix:media/2026/", "depth": 1, "context": false },
+              { "id": "object:media/", "depth": 0, "context": false }
+            ],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:media/"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "a matching root keeps the non-matching child that leads to a matching grandchild, revealed without user expansion",
+      "expanded": [],
+      "steps": [
+        {
+          "query": {
+            "text": "lo",
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 1, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:logs/", "depth": 0, "context": false },
+              { "id": "object:logs/2026-11-01.log", "depth": 1, "context": false },
+              { "id": "object:logs/2026-11-02.log", "depth": 1, "context": false },
+              { "id": "prefix:logs/old/", "depth": 1, "context": true },
+              { "id": "object:logs/old/2025-12-31.log", "depth": 2, "context": false }
+            ],
+            "rootCount": 1,
+            "matchingCount": 4,
+            "pageCount": 1,
+            "userExpanded": []
+          }
+        }
+      ]
+    },
+    {
+      "name": "a matching parent omits its non-matching leaves and branches",
+      "expanded": ["prefix:media/"],
+      "steps": [
+        {
+          "query": {
+            "text": "media",
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 1, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:media/", "depth": 0, "context": false },
+              { "id": "object:media/", "depth": 0, "context": false }
+            ],
+            "rootCount": 2,
+            "matchingCount": 2,
+            "pageCount": 1,
+            "userExpanded": ["prefix:media/"]
+          }
+        }
+      ]
+    },
+    {
+      "name": "filtering reveals a deep match and clearing the filter restores the user's expansion",
+      "expanded": ["prefix:logs/"],
+      "steps": [
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 2, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:logs/", "depth": 0, "context": false },
+              { "id": "object:logs/2026-11-01.log", "depth": 1, "context": false },
+              { "id": "object:logs/2026-11-02.log", "depth": 1, "context": false },
+              { "id": "prefix:logs/old/", "depth": 1, "context": false },
+              { "id": "prefix:media/", "depth": 0, "context": false },
+              { "id": "object:media/", "depth": 0, "context": false }
+            ],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:logs/"]
+          }
+        },
+        {
+          "query": {
+            "text": "poster",
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 1, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:media/", "depth": 0, "context": true },
+              { "id": "prefix:media/2026/", "depth": 1, "context": true },
+              { "id": "object:media/2026/poster.png", "depth": 2, "context": false }
+            ],
+            "rootCount": 1,
+            "matchingCount": 1,
+            "pageCount": 1,
+            "userExpanded": ["prefix:logs/"]
+          }
+        },
+        {
+          "query": {
+            "sort": [{ "columnId": "name", "direction": "asc" }],
+            "page": { "kind": "offset", "index": 2, "size": 3 }
+          },
+          "expect": {
+            "rows": [
+              { "id": "prefix:logs/", "depth": 0, "context": false },
+              { "id": "object:logs/2026-11-01.log", "depth": 1, "context": false },
+              { "id": "object:logs/2026-11-02.log", "depth": 1, "context": false },
+              { "id": "prefix:logs/old/", "depth": 1, "context": false },
+              { "id": "prefix:media/", "depth": 0, "context": false },
+              { "id": "object:media/", "depth": 0, "context": false }
+            ],
+            "rootCount": 7,
+            "matchingCount": 15,
+            "pageCount": 3,
+            "userExpanded": ["prefix:logs/"]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "name": "@wolfmcnally/hielo-core",
+  "version": "0.0.0",
+  "description": "Framework-neutral resource-collection engine for Hielo.",
+  "license": "MIT",
+  "author": "Wolf McNally",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wolfmcnally/hielo.git",
+    "directory": "project/packages/core"
+  },
+  "homepage": "https://github.com/wolfmcnally/hielo/tree/master/project/docs",
+  "bugs": {
+    "url": "https://github.com/wolfmcnally/hielo/issues"
+  },
+  "keywords": [
+    "hielo",
+    "typescript",
+    "collections",
+    "resource-management"
+  ],
+  "engines": {
+    "node": ">=24.22.0"
+  },
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

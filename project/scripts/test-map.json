@@ -1,0 +1,512 @@
+{
+  "$comment": "Read by scripts/select-tests.mjs and scripts/run-tests.mjs. full: path classes that always run everything, by reason. untested: paths no test reads. helpers: the shared e2e open-helpers in fixtures.ts, each with the literal addresses it opens, or cross when it opens a computed one; pages come from App.svelte's dispatch. e2e: every browser spec, exactly one of goto/helpers (its literal page.goto addresses and the helpers it calls), cross (runs with any product change) or standalone (renders no product page); any may add inputs. vitest: only the files that read the filesystem or must run with any product change; others are derived from their imports. manual.examples: every examples.spec title, mapped to the catalog components its example shows, or cross. skips: the cases a spec skips on purpose, by project.",
+  "full": {
+    "toolchain": [
+      ".node-version",
+      ".npmrc",
+      "**/package.json",
+      "pnpm-lock.yaml",
+      "pnpm-workspace.yaml",
+      "**/tsconfig*.json",
+      "eslint.config.js"
+    ],
+    "runner-config": [
+      "vitest.config.ts",
+      "**/vitest.config.ts",
+      "**/vite.config.ts",
+      "**/svelte.config.js",
+      "**/playwright.config.*",
+      "docs/browser/serve.mjs"
+    ],
+    "build-script": ["scripts/**", "apps/playground/scripts/**"],
+    "shared-fixture": [
+      "fixtures/**",
+      "apps/playground/e2e/fixtures.ts",
+      "apps/playground/e2e/capture.ts"
+    ],
+    "shared-style": [
+      "packages/*/src/**/*.css",
+      "apps/playground/src/**/*.css",
+      "docs/*.css",
+      "docs/theme/**",
+      "docs/examples/**"
+    ],
+    "manual-build": ["docs/book.toml", "docs/src/SUMMARY.md"],
+    "playground-entry": [
+      "apps/playground/src/App.svelte",
+      "apps/playground/src/main.ts",
+      "apps/playground/*.html",
+      "apps/playground/src/hydration/client.ts",
+      "apps/playground/src/hydration/server.ts",
+      "apps/playground/src/hydration/forms-client.ts"
+    ]
+  },
+  "untested": [
+    "**/README.md",
+    "LICENSE",
+    "NOTICE",
+    "docs/*LICENSE",
+    ".gitignore",
+    ".prettierignore",
+    ".prettierrc.json",
+    "docs/github-pages.yml",
+    "apps/playground/src/vite-env.d.ts"
+  ],
+  "helpers": {
+    "openPrimitives": {
+      "routes": ["/#/primitives"]
+    },
+    "openCustomTable": {
+      "routes": ["/#/table/custom"]
+    },
+    "openTable": {
+      "routes": ["/#/table", "/#/table/remote"]
+    },
+    "openFileBrowser": {
+      "routes": ["/#/files", "/#/files/remote"]
+    },
+    "openScale": {
+      "cross": "navigates to a computed address"
+    }
+  },
+  "e2e": {
+    "apps/playground/e2e/accessibility.spec.ts": {
+      "helpers": ["openCustomTable", "openFileBrowser", "openPrimitives", "openScale", "openTable"]
+    },
+    "apps/playground/e2e/badge-category.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/button-checkbox.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/button-inline.spec.ts": {
+      "cross": "follows an inline link between primitives examples"
+    },
+    "apps/playground/e2e/cards.spec.ts": {
+      "cross": "navigates to a computed address"
+    },
+    "apps/playground/e2e/choice.spec.ts": {
+      "goto": ["/#/primitives/choice"]
+    },
+    "apps/playground/e2e/compact-controls.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/container-sticky.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/dates.spec.ts": {
+      "goto": ["/#/primitives/dates"]
+    },
+    "apps/playground/e2e/dialog-popover.spec.ts": {
+      "cross": "changes the route other than by a literal goto or helper"
+    },
+    "apps/playground/e2e/dropdown.spec.ts": {
+      "goto": ["/#/primitives/choice"]
+    },
+    "apps/playground/e2e/empty-state.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/engines.spec.ts": {
+      "cross": "changes the route other than by a literal goto or helper"
+    },
+    "apps/playground/e2e/feedback.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/file-browser.spec.ts": {
+      "helpers": ["openFileBrowser"]
+    },
+    "apps/playground/e2e/file-upload.spec.ts": {
+      "goto": ["/#/primitives/files"]
+    },
+    "apps/playground/e2e/form-layouts.spec.ts": {
+      "goto": ["/#/primitives/forms"]
+    },
+    "apps/playground/e2e/forms.spec.ts": {
+      "cross": "navigates by URL change"
+    },
+    "apps/playground/e2e/hydration.spec.ts": {
+      "goto": ["/hydration.html"]
+    },
+    "apps/playground/e2e/icons.spec.ts": {
+      "helpers": ["openPrimitives"],
+      "inputs": ["apps/playground/public/parity-external-pin.png"]
+    },
+    "apps/playground/e2e/input-clear.spec.ts": {
+      "goto": ["/#/primitives/forms"]
+    },
+    "apps/playground/e2e/item-card-activation.spec.ts": {
+      "goto": ["/#/cards", "/?item-card-activation#/cards"]
+    },
+    "apps/playground/e2e/layout-foundations.spec.ts": {
+      "cross": "navigates by URL change"
+    },
+    "apps/playground/e2e/layout.spec.ts": {
+      "goto": ["/#/locale", "/#/primitives/layout", "/#/table/remote"],
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/live-region.spec.ts": {
+      "goto": ["/hydration.html"],
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/link-navigation.spec.ts": {
+      "cross": "checks native and router-owned URL changes after link activation"
+    },
+    "apps/playground/e2e/locale.spec.ts": {
+      "cross": "navigates to a computed address"
+    },
+    "apps/playground/e2e/menu.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/navigation.spec.ts": {
+      "cross": "navigates by URL change"
+    },
+    "apps/playground/e2e/nested-columns.spec.ts": {
+      "cross": "changes the route other than by a literal goto or helper"
+    },
+    "apps/playground/e2e/pagination-open-end.spec.ts": {
+      "goto": ["/#/table/composed", "/#/table/open-ended"]
+    },
+    "apps/playground/e2e/performance.spec.ts": {
+      "cross": "navigates to a computed address",
+      "inputs": ["apps/playground/e2e/perf-budgets.json"]
+    },
+    "apps/playground/e2e/property-filter-authored.spec.ts": {
+      "goto": ["/#/table/authored-filters"]
+    },
+    "apps/playground/e2e/property-filter-groups.spec.ts": {
+      "goto": ["/#/table/composed", "/#/table/controlled"]
+    },
+    "apps/playground/e2e/property-filter.spec.ts": {
+      "goto": ["/#/table/composed", "/?wide-suggestions#/table/remote"],
+      "helpers": ["openFileBrowser", "openTable"]
+    },
+    "apps/playground/e2e/rearrange.spec.ts": {
+      "cross": "changes the route other than by a literal goto or helper"
+    },
+    "apps/playground/e2e/release.spec.mjs": {
+      "cross": "navigates to a computed address",
+      "inputs": [
+        ".changeset/**",
+        "examples/**",
+        "docs/src/architecture/release_notes.md",
+        "docs/src/architecture/public_api.md"
+      ]
+    },
+    "apps/playground/e2e/remote-header-counts.spec.ts": {
+      "goto": ["/?header-counts#/table/remote"]
+    },
+    "apps/playground/e2e/scale.spec.ts": {
+      "helpers": ["openScale"]
+    },
+    "apps/playground/e2e/split-panel-layout.spec.ts": {
+      "goto": ["/#/details"]
+    },
+    "apps/playground/e2e/status-indicator.spec.ts": {
+      "helpers": ["openPrimitives"]
+    },
+    "apps/playground/e2e/sticky.spec.ts": {
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/tabs-composition.spec.ts": {
+      "goto": ["/#/details"]
+    },
+    "apps/playground/e2e/table-actions.spec.ts": {
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-controlled.spec.ts": {
+      "goto": ["/#/table/controlled"]
+    },
+    "apps/playground/e2e/table-custom.spec.ts": {
+      "helpers": ["openCustomTable"]
+    },
+    "apps/playground/e2e/table-edit.spec.ts": {
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-filter-page.spec.ts": {
+      "goto": ["/#/table/composed", "/?custom-results#/table/remote"],
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-grid.spec.ts": {
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-grouped-listing.spec.ts": {
+      "goto": [
+        "/#/table/grouped-listing",
+        "/?empty-reports#/table/grouped-listing",
+        "/?group-offset#/table/grouped-listing"
+      ]
+    },
+    "apps/playground/e2e/table-groups.spec.ts": {
+      "goto": ["/#/table/local-group", "/#/table/remote-group", "/#/table/virtual-group"]
+    },
+    "apps/playground/e2e/table-preferences.spec.ts": {
+      "cross": "changes the route other than by a literal goto or helper"
+    },
+    "apps/playground/e2e/table-row-activation.spec.ts": {
+      "cross": "navigates by URL change"
+    },
+    "apps/playground/e2e/table-sort-select.spec.ts": {
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-spanned-header.spec.ts": {
+      "goto": ["/#/table/spanned-header"]
+    },
+    "apps/playground/e2e/table-states.spec.ts": {
+      "goto": [
+        "/#/table/controlled",
+        "/#/table/remote",
+        "/?empty-store#/table/remote",
+        "/?fail#/locale",
+        "/?hold#/locale"
+      ],
+      "helpers": ["openTable"]
+    },
+    "apps/playground/e2e/table-sticky-leaves.spec.ts": {
+      "goto": ["/#/table"]
+    },
+    "apps/playground/e2e/table-virtual-body-spans.spec.ts": {
+      "goto": ["/#/table/spanned-header", "/#/scale/remote/treegrid"]
+    },
+    "apps/playground/e2e/text-foundations.spec.ts": {
+      "cross": "queries native links in the shared text foundations route"
+    },
+    "apps/playground/e2e/text-selection.spec.ts": {
+      "goto": ["/#/primitives/selection", "/#/table/open-ended"]
+    },
+    "apps/playground/e2e/textarea.spec.ts": {
+      "goto": ["/#/primitives/forms"]
+    },
+    "apps/playground/e2e/theme.spec.ts": {
+      "cross": "navigates by URL change"
+    },
+    "apps/playground/e2e/theming.spec.ts": {
+      "helpers": ["openFileBrowser", "openPrimitives", "openTable"]
+    },
+    "apps/playground/e2e/touch.spec.ts": {
+      "goto": ["/?touch#/files/inline-controls"],
+      "helpers": ["openFileBrowser", "openPrimitives", "openScale", "openTable"]
+    },
+    "apps/playground/e2e/tree-actions.spec.ts": {
+      "goto": ["/#/files/selection"]
+    },
+    "apps/playground/e2e/tree-create.spec.ts": {
+      "goto": ["/#/files/create"]
+    },
+    "apps/playground/e2e/tree-inline-controls.spec.ts": {
+      "goto": [
+        "/#/files/inline-controls",
+        "/?virtual#/files/inline-controls",
+        "/?connectors#/files/inline-controls",
+        "/?rich&virtual#/files/inline-controls",
+        "/?virtual&recycle#/files/inline-controls"
+      ]
+    },
+    "apps/playground/e2e/tree.spec.ts": {
+      "goto": ["/#/locale", "/?fail#/locale", "/?hold#/locale", "/?nocounts#/locale"],
+      "helpers": ["openFileBrowser"]
+    },
+    "apps/playground/e2e/treegrid.spec.ts": {
+      "helpers": ["openFileBrowser"]
+    },
+    "apps/playground/e2e/visual.spec.ts": {
+      "cross": "navigates to a computed address"
+    }
+  },
+  "vitest": {
+    "packages/svelte/test/layout-foundations-ssr.test.ts": {
+      "inputs": ["docs/src/foundations/**", "packages/svelte/src/lib/layout/layout.css"]
+    },
+    "packages/svelte/test/layout-ssr.test.ts": {
+      "inputs": ["docs/src/foundations/**", "packages/svelte/src/lib/layout/layout.css"]
+    },
+    "packages/svelte/test/layout-package.test.ts": {
+      "inputs": ["packages/svelte/src/lib/**"]
+    },
+    "packages/svelte/test/theme-contract.test.ts": {
+      "inputs": ["docs/src/**", "apps/playground/src/**", "packages/svelte/src/lib/**"]
+    },
+    "packages/svelte/test/theme-contrast.test.ts": {
+      "inputs": ["apps/playground/src/primitives/theming-example.css", "packages/svelte/src/lib/**"]
+    },
+    "tests/check-playground-imports.test.mjs": {
+      "inputs": ["scripts/check-playground-imports.mjs", "scripts/module-graph.mjs"]
+    },
+    "tests/check-production-deps.test.mjs": {
+      "inputs": ["**/package.json", "scripts/check-production-deps.mjs"]
+    },
+    "tests/component-graph.test.mjs": {
+      "inputs": [
+        "scripts/component-graph.mjs",
+        "scripts/module-graph.mjs",
+        "packages/svelte/src/lib/**/*.svelte",
+        "packages/svelte/src/lib/index.ts",
+        "packages/core/src/index.ts"
+      ]
+    },
+    "tests/docs-snippets.test.mjs": {
+      "inputs": ["docs/src/**", "docs/examples/catalog.mjs"]
+    },
+    "tests/fixtures.test.mjs": {
+      "inputs": ["fixtures/**"]
+    },
+    "tests/release.test.mjs": {
+      "inputs": [
+        "scripts/release.mjs",
+        "scripts/declaration-companions.mjs",
+        "scripts/api-report.mjs",
+        ".changeset/**"
+      ]
+    },
+    "tests/select-tests.test.mjs": {
+      "inputs": ["scripts/select-tests.mjs", "scripts/test-map.json"]
+    },
+    "tests/run-tests.test.mjs": {
+      "inputs": ["scripts/run-tests.mjs"]
+    }
+  },
+  "manual": {
+    "examples": {
+      "scoped icon overrides keep their drawings local and the pin toggle operable": [
+        "IconProvider",
+        "Icon",
+        "StatusIndicator",
+        "ToggleButton",
+        "Button"
+      ],
+      "the action examples keep native command and link behavior and expose a loading result": [
+        "Button",
+        "Menu"
+      ],
+      "the TablePreferences example saves accepted choices and discards canceled drafts": [
+        "TablePreferences"
+      ],
+      "the option status example recovers its choices without losing the accepted value": [
+        "OptionList"
+      ],
+      "the ResourceTable configurations and mounted sample rows follow the handbook language": [
+        "ResourceTable"
+      ],
+      "the handbook translates authored field help and updates a mounted recovery state": [
+        "FormField",
+        "OptionList",
+        "IconProvider"
+      ],
+      "the Checkbox gallery entry opens a live keyboard example and copies the selected source": [
+        "Checkbox"
+      ],
+      "plain HTTP copies and pastes the exact source for each selected variant": "cross",
+      "the gallery covers every public component and links to its own live reference": "cross",
+      "the manual lays out the gallery and example panes at desktop and phone widths": "cross",
+      "a Dialog preview opens by keyboard and returns focus on Escape": ["Dialog"],
+      "a busy Dialog preview refuses Escape until the upload finishes": ["Dialog"],
+      "previews follow the manual theme from first paint through system and menu changes": "cross",
+      "an Autosuggest gallery footer handles Escape before the handbook shortcuts": ["Autosuggest"],
+      "a Menu preview changes a checkbox item in place and commits a radio item": ["Menu"],
+      "a Menu preview shows icons, swatches and shortcuts outside item names and typeahead": [
+        "Menu"
+      ],
+      "a ResourceTree preview acts on the whole selection from its selection menu": [
+        "ResourceTree"
+      ],
+      "a Menu preview names icon and swatch triggers by their labels and shows the chosen ink": [
+        "Menu"
+      ],
+      "a SegmentedControl preview names icon-only segments and arrows select among them": [
+        "SegmentedControl"
+      ],
+      "a Tabs preview keeps its actions outside the tab list and operates them": ["Tabs"],
+      "a Tabs preview removes panel padding and keeps manual keyboard activation": ["Tabs"],
+      "DateInput examples show invalid dates and months and recover on commit": ["DateInput"],
+      "the default TimeInput example reports invalid time and recovers on Tab": ["TimeInput"],
+      "a numeric Input uses native stepping and preserves the bound string": ["Input"],
+      "a grouped KeyValuePairs preview names its list and stacks the group in one column": [
+        "KeyValuePairs"
+      ],
+      "an inline-block Box preview renders the display its source names": ["Box"],
+      "an ExpandableSection preview runs its header action without toggling and shows its description": [
+        "ExpandableSection"
+      ],
+      "a sticky Header preview stays at the top of its scrolling panel": ["Header"],
+      "a LiveRegion preview shows its content in place and writes it to the live region": [
+        "LiveRegion"
+      ],
+      "an EmptyState preview draws its decorative icon before the heading": ["EmptyState"],
+      "an OptionList preview adds region codes while names and selection follow the options": [
+        "OptionList"
+      ],
+      "a long OptionList preview pages by its viewport and reaches unrendered ones": ["OptionList"],
+      "a Select preview fits the compact trigger and keeps a read-only value available": ["Select"],
+      "a long Select preview reveals an unrendered host in its fitted list and chooses it": [
+        "Select"
+      ],
+      "every variant name is visible as a button and sequential Tab reaches and selects each": "cross",
+      "the live demo spans the example content width above its source at desktop and phone widths": "cross",
+      "a single-variant example shows no variant buttons": "cross",
+      "the current variant reads at 4.5:1 in every manual theme and keeps a cue in forced colours": "cross",
+      "Firefox and WebKit hand the selected variant exact source to the clipboard on secure and plain HTTP": "cross",
+      "the Tabs preview keeps its panel text selectable but not its tab labels": ["Tabs"],
+      "a narrow Button preview steps between its numbered buttons": ["Button"],
+      "a Pagination preview keeps the current page filled and jumps only to a real page": [
+        "Pagination"
+      ],
+      "a ResourceTree preview creates a folder in place under the focused item": ["ResourceTree"]
+    }
+  },
+  "skips": [
+    {
+      "file": "apps/playground/e2e/choice.spec.ts",
+      "title": "an open Select list has no axe-detectable violation",
+      "projects": ["firefox"]
+    },
+    {
+      "file": "apps/playground/e2e/choice.spec.ts",
+      "title": "Multiselect waits for IME composition and requests the finished filter once",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/choice.spec.ts",
+      "title": "Autosuggest announces accepted queries without publishing an IME draft",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/menu.spec.ts",
+      "title": "under forced colours a swatch keeps its colour and an outline in the text colour",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/forms.spec.ts",
+      "title": "the native Slider thumb reaches measured endpoints and midpoint in either direction",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/forms.spec.ts",
+      "title": "a uniform Slider track keeps its thumb, step marks and native form behavior",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/layout-foundations.spec.ts",
+      "title": "ColumnLayout paints dividers only between occupied cells in each row",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/layout-foundations.spec.ts",
+      "title": "only a pinned Header compacts its title without shifting layout or focus",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/pagination-open-end.spec.ts",
+      "title": "remote TextFilter waits for IME composition and requests the finished text once",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "docs/browser/examples.spec.mjs",
+      "title": "plain HTTP copies and pastes the exact source for each selected variant",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "docs/browser/examples.spec.mjs",
+      "title": "Firefox and WebKit hand the selected variant exact source to the clipboard on secure and plain HTTP",
+      "projects": ["chromium"]
+    }
+  ]
+}

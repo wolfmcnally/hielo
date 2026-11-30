@@ -1,0 +1,18 @@
+:scope {
+  background: var(--hielo-color-background);
+  color-scheme: var(--hielo-color-scheme);
+}
+
+.hielo-demo {
+  box-sizing: border-box;
+  color: var(--hielo-color-text);
+  padding: 1rem;
+  font:
+    14px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.hielo-demo > :first-child {
+  margin-block-start: 0;
+}

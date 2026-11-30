@@ -1,0 +1,103 @@
+/*
+ * Hielo default theme: semantic custom properties only (ADR-009). No element is styled here
+ * and nothing is reset. Import it once: `import '@wolfmcnally/hielo/theme.css'`.
+ *
+ * Every property declared here is a public token, listed with its purpose, type, defaults and
+ * scope in the manual's Theming catalog, which a test keeps equal to this file. Theme tokens
+ * follow the nearest `data-hielo-theme="light" | "dark"`, density tokens the nearest
+ * `data-hielo-density="comfortable" | "compact"`, and global tokens are set on :root only;
+ * without the attributes the theme is light and the density comfortable. Components' own
+ * `--_hielo-*` properties are private. Palette values are literal hex colours so their
+ * contrast can be checked.
+ */
+
+:root,
+[data-hielo-theme='light'] {
+  --hielo-color-scheme: light;
+  /* __HIELO_LIGHT_PALETTE__ */
+  --hielo-shadow-overlay: 0 4px 20px __HIELO_LIGHT_AMBIENT__, 0 1px 4px __HIELO_LIGHT_CONTACT__;
+}
+
+[data-hielo-theme='dark'] {
+  --hielo-color-scheme: dark;
+  /* __HIELO_DARK_PALETTE__ */
+  --hielo-shadow-overlay: 0 4px 24px __HIELO_DARK_AMBIENT__, 0 1px 4px __HIELO_DARK_CONTACT__;
+}
+
+:root {
+  --hielo-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --hielo-font-size-1: 0.8125rem;
+  --hielo-font-size-2: 0.875rem;
+  --hielo-font-size-3: 1.125rem;
+  --hielo-line-height: 1.43;
+  --hielo-font-weight-normal: 400;
+  --hielo-font-weight-strong: 650;
+  --hielo-radius-1: 4px;
+  --hielo-radius-2: 8px;
+  --hielo-focus-ring-width: 2px;
+  --hielo-motion-duration: 160ms;
+  --hielo-grid-column-min: 14rem;
+}
+
+:root,
+[data-hielo-density='comfortable'] {
+  --hielo-space-1: 2px;
+  --hielo-space-2: 4px;
+  --hielo-space-3: 8px;
+  --hielo-space-4: 12px;
+  --hielo-space-5: 16px;
+  --hielo-space-6: 24px;
+  --hielo-control-height: 32px;
+  --hielo-row-height: 40px;
+  --hielo-tree-indent: 24px;
+}
+
+[data-hielo-density='compact'] {
+  --hielo-space-1: 2px;
+  --hielo-space-2: 2px;
+  --hielo-space-3: 6px;
+  --hielo-space-4: 8px;
+  --hielo-space-5: 12px;
+  --hielo-space-6: 16px;
+  --hielo-control-height: 26px;
+  --hielo-row-height: 30px;
+  --hielo-tree-indent: 16px;
+}
+
+/* The smallest a pointer target may be: 24 by 24 CSS pixels where the pointer is coarse. */
+:root {
+  --hielo-target-min: 0px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hielo-target-min: 24px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-hielo-theme] {
+    --hielo-color-border-control: var(--hielo-color-text);
+    --hielo-color-border: var(--hielo-color-text-secondary);
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  [data-hielo-theme] {
+    --hielo-color-focus-ring: Highlight;
+    --hielo-color-border: CanvasText;
+    --hielo-color-border-control: ButtonText;
+    --hielo-color-accent: Highlight;
+    --hielo-color-accent-hover: Highlight;
+    --hielo-color-text-on-accent: HighlightText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hielo-motion-duration: 0ms;
+  }
+}

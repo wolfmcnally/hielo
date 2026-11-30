@@ -1,0 +1,21 @@
+[tools]
+mdbook = "0.4.50"
+admonish = "1.19.0"
+rust = "1.91.1"
+
+[book]
+directory = "project/docs"
+# Authored theme scripts, book-relative; each must be named in additional-js.
+# The examples builder generates the live-example bundle inside the validated output.
+scripts = ["theme/component-graph.js"]
+examples = "project/docs/examples/build.mjs"
+
+[preview]
+port = 3061
+# An existing, owner-approved Tailnet proxy URL may be supplied to `serve --url`.
+
+[deploy]
+repository = ""
+release_branch = "master"
+workflow = "docs-pages.yml"
+url = ""

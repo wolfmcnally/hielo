@@ -1,0 +1,137 @@
+/*
+ * Hielo default theme: semantic custom properties only (ADR-009). No element is styled here
+ * and nothing is reset. Import it once: `import '@wolfmcnally/hielo/theme.css'`.
+ *
+ * Every property declared here is a public token, listed with its purpose, type, defaults and
+ * scope in the manual's Theming catalog, which a test keeps equal to this file. Theme tokens
+ * follow the nearest `data-hielo-theme="light" | "dark"`, density tokens the nearest
+ * `data-hielo-density="comfortable" | "compact"`, and global tokens are set on :root only;
+ * without the attributes the theme is light and the density comfortable. Components' own
+ * `--_hielo-*` properties are private. Palette values are literal hex colours so their
+ * contrast can be checked.
+ */
+
+:root,
+[data-hielo-theme='light'] {
+  --hielo-color-scheme: light;
+  --hielo-color-background: #f4f7fa;
+  --hielo-color-surface: #ffffff;
+  --hielo-color-surface-raised: #ffffff;
+  --hielo-color-surface-hover: #eaf1f8;
+  --hielo-color-text: #0e1a27;
+  --hielo-color-text-secondary: #4b5b6c;
+  --hielo-color-text-on-accent: #ffffff;
+  --hielo-color-border: #d3dce5;
+  --hielo-color-border-control: #7a8a9b;
+  --hielo-color-accent: #0a6bb3;
+  --hielo-color-accent-hover: #085a97;
+  --hielo-color-focus-ring: #0a6bb3;
+  --hielo-color-backdrop: rgb(14 26 39 / 45%);
+  --hielo-color-status-success: #1d7a37;
+  --hielo-color-status-error: #c0262d;
+  --hielo-color-status-warning: #8a5a00;
+  --hielo-color-status-info: #0a6bb3;
+  --hielo-color-status-neutral: #5b6876;
+  --hielo-shadow-overlay: 0 4px 20px rgb(14 26 39 / 18%), 0 1px 4px rgb(14 26 39 / 12%);
+}
+
+[data-hielo-theme='dark'] {
+  --hielo-color-scheme: dark;
+  --hielo-color-background: #0e1620;
+  --hielo-color-surface: #16212d;
+  --hielo-color-surface-raised: #1d2a38;
+  --hielo-color-surface-hover: #223243;
+  --hielo-color-text: #e7eef5;
+  --hielo-color-text-secondary: #a6b4c2;
+  --hielo-color-text-on-accent: #0a1a29;
+  --hielo-color-border: #2f3f50;
+  --hielo-color-border-control: #7f90a2;
+  --hielo-color-accent: #6cc0ff;
+  --hielo-color-accent-hover: #93d1ff;
+  --hielo-color-focus-ring: #6cc0ff;
+  --hielo-color-backdrop: rgb(4 8 12 / 65%);
+  --hielo-color-status-success: #5fd07f;
+  --hielo-color-status-error: #ff7b7b;
+  --hielo-color-status-warning: #f2b84b;
+  --hielo-color-status-info: #6cc0ff;
+  --hielo-color-status-neutral: #a6b4c2;
+  --hielo-shadow-overlay: 0 4px 24px rgb(0 0 0 / 50%), 0 1px 4px rgb(0 0 0 / 40%);
+}
+
+:root {
+  --hielo-font-family:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --hielo-font-size-1: 0.8125rem;
+  --hielo-font-size-2: 0.875rem;
+  --hielo-font-size-3: 1.125rem;
+  --hielo-line-height: 1.43;
+  --hielo-font-weight-normal: 400;
+  --hielo-font-weight-strong: 650;
+  --hielo-radius-1: 4px;
+  --hielo-radius-2: 8px;
+  --hielo-focus-ring-width: 2px;
+  --hielo-motion-duration: 160ms;
+  --hielo-grid-column-min: 14rem;
+}
+
+:root,
+[data-hielo-density='comfortable'] {
+  --hielo-space-1: 2px;
+  --hielo-space-2: 4px;
+  --hielo-space-3: 8px;
+  --hielo-space-4: 12px;
+  --hielo-space-5: 16px;
+  --hielo-space-6: 24px;
+  --hielo-control-height: 32px;
+  --hielo-row-height: 40px;
+  --hielo-tree-indent: 24px;
+}
+
+[data-hielo-density='compact'] {
+  --hielo-space-1: 2px;
+  --hielo-space-2: 2px;
+  --hielo-space-3: 6px;
+  --hielo-space-4: 8px;
+  --hielo-space-5: 12px;
+  --hielo-space-6: 16px;
+  --hielo-control-height: 26px;
+  --hielo-row-height: 30px;
+  --hielo-tree-indent: 16px;
+}
+
+/* The smallest a pointer target may be: 24 by 24 CSS pixels where the pointer is coarse. */
+:root {
+  --hielo-target-min: 0px;
+}
+
+@media (pointer: coarse) {
+  :root {
+    --hielo-target-min: 24px;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root,
+  [data-hielo-theme] {
+    --hielo-color-border-control: var(--hielo-color-text);
+    --hielo-color-border: var(--hielo-color-text-secondary);
+  }
+}
+
+@media (forced-colors: active) {
+  :root,
+  [data-hielo-theme] {
+    --hielo-color-focus-ring: Highlight;
+    --hielo-color-border: CanvasText;
+    --hielo-color-border-control: ButtonText;
+    --hielo-color-accent: Highlight;
+    --hielo-color-accent-hover: Highlight;
+    --hielo-color-text-on-accent: HighlightText;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --hielo-motion-duration: 0ms;
+  }
+}

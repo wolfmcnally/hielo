@@ -1,0 +1,29 @@
+[book]
+title = "🧊 Hielo"
+authors = ["Wolf McNally"]
+description = "A Svelte-native, TypeScript-first design system for resource-management applications."
+language = "en"
+src = "src"
+
+[build]
+build-dir = "../../.kickoff/manual"
+create-missing = false
+
+[preprocessor.admonish]
+command = "mdbook-admonish"
+assets_version = "3.0.3" # do not edit: managed by `mdbook-admonish install`
+on_failure = "bail"
+
+[output.html]
+site-url = "/"
+additional-css = ["mdbook-admonish.css", "theme/component-graph.css", "theme/examples.css"]
+additional-js = ["theme/component-graph.js"]
+
+[output.html.playground]
+runnable = false
+
+[output.html.search]
+enable = true
+
+[output.html.print]
+enable = true

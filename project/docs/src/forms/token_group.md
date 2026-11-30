@@ -1,0 +1,32 @@
+# TokenGroup
+
+<!-- hielo:component TokenGroup -->
+
+<!-- hielo:graph begin one-hop TokenGroup -->
+<figure class="cg-figure" data-cg="one-hop" data-cg-key="TokenGroup">
+<div class="cg-viewport" aria-label="TokenGroup: the components it uses and the components that use it">
+<svg class="cg-svg cg-wide" viewBox="0 0 736 282" width="736" height="282" role="group" aria-label="TokenGroup: the components it uses and the components that use it"><defs><marker id="cg-arrow-one-hop-TokenGroup-wide" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="cg-arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs><text class="cg-heading" x="0" y="15">Used by</text><text class="cg-heading" x="0" y="223">Uses</text><g class="cg-edges"><path class="cg-edge" data-from="Multiselect" data-to="TokenGroup" d="M384.6,70 L285.4,118" marker-end="url(#cg-arrow-one-hop-TokenGroup-wide)"/><path class="cg-edge" data-from="TokenGroup" data-to="TokenList" d="M253.1,160 L293.5,236" marker-end="url(#cg-arrow-one-hop-TokenGroup-wide)"/></g><g class="cg-nodes"><a class="cg-node cg-public cg-implemented" data-name="Multiselect" data-users="" data-uses="Button Picker TokenGroup" href="multiselect.md" aria-label="Multiselect, public component, implemented"><rect class="cg-box" x="343" y="28" width="170" height="42" rx="10"/><circle class="cg-glyph" cx="355" cy="39" r="4"/><text class="cg-name" x="428" y="57"><tspan x="428">Multiselect</tspan></text></a><g class="cg-node cg-public cg-implemented cg-centre" data-name="TokenGroup" data-users="Multiselect" data-uses="TokenList" role="img" aria-label="This component: TokenGroup, public component, implemented"><rect class="cg-box" x="157" y="118" width="170" height="42" rx="10"/><circle class="cg-glyph" cx="169" cy="129" r="4"/><text class="cg-name" x="242" y="147"><tspan x="242">TokenGroup</tspan></text></g><a class="cg-node cg-internal cg-implemented" data-name="TokenList" data-users="FileTokenGroup TokenGroup" data-uses="Token" href="../architecture/internal_components.md#tokenlist" aria-label="TokenList, internal component, implemented"><rect class="cg-box" x="219.6" y="236" width="170" height="42"/><rect class="cg-inner" x="222.6" y="239" width="164" height="36"/><circle class="cg-glyph" cx="231.6" cy="247" r="4"/><text class="cg-name" x="304.6" y="265"><tspan x="304.6">TokenList</tspan></text></a></g></svg>
+<svg class="cg-svg cg-narrow" viewBox="0 0 272 342" width="272" height="342" role="group" aria-label="TokenGroup: the components it uses and the components that use it"><defs><marker id="cg-arrow-one-hop-TokenGroup-narrow" viewBox="0 0 8 8" refX="8" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto"><path class="cg-arrowhead" d="M0,0 L8,4 L0,8 z"/></marker></defs><text class="cg-heading" x="0" y="15">Used by</text><text class="cg-heading" x="0" y="263">Uses</text><g class="cg-edges"><path class="cg-edge" data-from="Multiselect" data-to="TokenGroup" d="M132.4,90 L179.6,138" marker-end="url(#cg-arrow-one-hop-TokenGroup-narrow)"/><path class="cg-edge" data-from="TokenGroup" data-to="TokenList" d="M197.2,200 L165.6,276" marker-end="url(#cg-arrow-one-hop-TokenGroup-narrow)"/></g><g class="cg-nodes"><a class="cg-node cg-public cg-implemented" data-name="Multiselect" data-users="" data-uses="Button Picker TokenGroup" href="multiselect.md" aria-label="Multiselect, public component, implemented"><rect class="cg-box" x="56" y="28" width="92" height="62" rx="10"/><circle class="cg-glyph" cx="68" cy="39" r="4"/><text class="cg-name" x="102" y="57"><tspan x="102">Multi-</tspan><tspan x="102" dy="20">select</tspan></text></a><g class="cg-node cg-public cg-implemented cg-centre" data-name="TokenGroup" data-users="Multiselect" data-uses="TokenList" role="img" aria-label="This component: TokenGroup, public component, implemented"><rect class="cg-box" x="164" y="138" width="92" height="62" rx="10"/><circle class="cg-glyph" cx="176" cy="149" r="4"/><text class="cg-name" x="210" y="167"><tspan x="210">Token</tspan><tspan x="210" dy="20">Group</tspan></text></g><a class="cg-node cg-internal cg-implemented" data-name="TokenList" data-users="FileTokenGroup TokenGroup" data-uses="Token" href="../architecture/internal_components.md#tokenlist" aria-label="TokenList, internal component, implemented"><rect class="cg-box" x="106.8" y="276" width="92" height="62"/><rect class="cg-inner" x="109.8" y="279" width="86" height="56"/><circle class="cg-glyph" cx="118.8" cy="287" r="4"/><text class="cg-name" x="152.8" y="305"><tspan x="152.8">TokenList</tspan></text></a></g></svg>
+</div>
+<figcaption>TokenGroup, public and implemented, with the components it uses below it and those that use it above.</figcaption>
+</figure>
+
+- Used by: [Multiselect](multiselect.md).
+- Uses: [TokenList](../architecture/internal_components.md#tokenlist).
+<!-- hielo:graph end -->
+
+Removable tokens, each `{ id, label, description?, disabled? }`, such as Multiselect's chosen options. Each token has a dismiss button named "Remove" and its label, described by its text, so tokens with one label are told apart. Dismissing is a request: `ondismiss(id)` names the token and the application removes it from `items`. Focus then moves to the next token that can be dismissed, else the previous one, else the show-more toggle, else `returnFocus`. Ids must be unique and stable.
+
+| Prop | Type | Default | Meaning |
+|---|---|---|---|
+| `items` | `TokenItem[]` | required | The tokens. |
+| `label` | `string` | required | The list's name. |
+| `alignment` | `'horizontal'\|'vertical'` | `'horizontal'` | Wraps tokens in rows or stacks them in a column with the limit toggle below. |
+| `outerPadding` | `boolean` | `false` | Inset the tokens and expansion control together. |
+| `limit` | `number` | all | How many show before a show-more toggle; display only. |
+| `disabled` | `boolean` | `false` | No token can be dismissed. |
+| `readonly` | `boolean` | `false` | Keeps dismiss buttons focusable for reading each token and prevents removal. The show-more toggle still works. |
+| `ondismiss` | `(id: string) => void` | required | Remove the token here. |
+| `returnFocus` | `() => HTMLElement \| undefined` | none | Where focus goes when the last token goes. |
+
+See [Select, Multiselect, Autosuggest, OptionList and TokenGroup](selection.md) for the shared examples and guidance.
