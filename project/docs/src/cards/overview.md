@@ -33,6 +33,8 @@ import { Cards, type CardsProps } from '@wolfmcnally/hielo';
 | `label` | `string` | The list's accessible name; the search, filter and page controls are named after it. |
 | `sections` | `TableColumn<T>[]` | The cards' parts, defined as a table's columns. The row-header one (the first, unless another sets `rowHeader`) is each card's title, shown as its text, or as the record's id when that is empty; the others are its sections. A section's `cell` snippet renders its content, such as a link, else its `text` or value. |
 | `filters` | `FilterProperty[]` | The properties the property filter offers. |
+| `showTextSearch` | `boolean` | Show the stock text search when the source supports it. Defaults to true. |
+| `showPreferences` | `boolean` | Show the stock preferences button and dialog. Defaults to true. |
 | `preferences` | `Owned<CollectionPreferences>` | Owned by the cards (`{ initial }`) or controlled (`{ value }`), as the table's. |
 | `onPreferencesChange` | function | Called with the whole preferences whenever they change, including a sort or page size the query accepted. |
 | `pageSizes` | `number[]` | The page sizes the preferences offer. |
@@ -49,7 +51,7 @@ import { Cards, type CardsProps } from '@wolfmcnally/hielo';
 | `toolbar` | snippet | Extra controls in the toolbar. |
 | `empty` | snippet | What an empty collection shows instead of "No resources". |
 
-The search shows when the source can search, and the property filter when the source can filter and either `filters` are given or the query already has a filter, which then shows as a chip that can be removed.
+Use `showTextSearch={false}` or `showPreferences={false}` when the application supplies those controls elsewhere. The collection still applies its current query and preferences. The structured filter shows when the source can filter and either `filters` are given or the query already has a filter, which then shows as a chip that can be removed. Try `/?hide-text-search&hide-preferences#/cards` in the playground.
 
 ## Selection presentation
 
@@ -93,6 +95,8 @@ The cards over it:
   {sections}
   {filters}
   {resultAnnouncement}
+  showTextSearch={fixtureOptions.has('hide-text-search') ? false : undefined}
+  showPreferences={fixtureOptions.has('hide-preferences') ? false : undefined}
   paginationOpenEnd={remote && fixtureOptions.has('open-end') ? true : undefined}
   entireCardClickable={fixtureOptions.has('entire-card-clickable')}
   cardsPerRow={customLayout ? cardsPerRow : undefined}

@@ -385,6 +385,38 @@ test('the toolbar parts filter, search and page the cards, each announced once',
   ).toBe(true);
 });
 
+test('Cards can omit either stock toolbar control and keep keyboard selection', async ({
+  page,
+}) => {
+  const search = page.getByRole('searchbox', { name: 'Search Objects' });
+  const preferences = page.getByRole('button', { name: 'Preferences', exact: true });
+  for (const [path, hasSearch, hasPreferences] of [
+    ['/#/cards', true, true],
+    ['/?hide-text-search#/cards', false, true],
+    ['/?hide-preferences#/cards', true, false],
+    ['/?hide-text-search&hide-preferences#/cards', false, false],
+  ] as const) {
+    await openCards(page, path);
+    if (hasSearch) await expect(search).toBeVisible();
+    else await expect(search).toHaveCount(0);
+    if (hasPreferences) await expect(preferences).toBeVisible();
+    else await expect(preferences).toHaveCount(0);
+  }
+
+  const filter = page.getByRole('combobox', { name: 'Filter Objects' });
+  const all = page.getByRole('checkbox', { name: 'Select all on this page' });
+  await expect(filter).toBeVisible();
+  await filter.focus();
+  await pressTab(page);
+  await expect(all).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(all).toBeChecked();
+  await expect(all).toBeFocused();
+  await expect(select(page, 0)).toBeChecked();
+  await expect(select(page, 4)).not.toBeChecked();
+  await expect(page.getByRole('navigation', { name: 'Objects pages' })).toBeVisible();
+});
+
 test('keyboard range and page selection skip the locked card', async ({ page }) => {
   // The fifth object is under a legal hold: a range or page select that ignored the controller
   // would check it while its control says it cannot be selected.

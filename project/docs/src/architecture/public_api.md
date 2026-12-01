@@ -163,6 +163,8 @@ export interface CardsProps<T> {
     label: string;
     sections: readonly TableColumn<T>[];
     filters?: readonly FilterProperty[] | undefined;
+    showTextSearch?: boolean | undefined;
+    showPreferences?: boolean | undefined;
     preferences?: Owned<CollectionPreferences | undefined> | undefined;
     onPreferencesChange?: ((preferences: CollectionPreferences) => void) | undefined;
     pageSizes?: readonly number[] | undefined;

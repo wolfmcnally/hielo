@@ -245,6 +245,8 @@
     {sections}
     {filters}
     {resultAnnouncement}
+    showTextSearch={fixtureOptions.has('hide-text-search') ? false : undefined}
+    showPreferences={fixtureOptions.has('hide-preferences') ? false : undefined}
     paginationOpenEnd={remote && fixtureOptions.has('open-end') ? true : undefined}
     entireCardClickable={fixtureOptions.has('entire-card-clickable')}
     cardsPerRow={customLayout ? cardsPerRow : undefined}

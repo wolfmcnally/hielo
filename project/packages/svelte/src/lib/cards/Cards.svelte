@@ -24,6 +24,10 @@
     /** The cards' parts, defined as a table's columns are: the row-header one titles each card. */
     sections: readonly TableColumn<T>[];
     filters?: readonly FilterProperty[] | undefined;
+    /** Shows the stock text search when the source supports it. Defaults to true. */
+    showTextSearch?: boolean | undefined;
+    /** Shows the stock preferences button and dialog. Defaults to true. */
+    showPreferences?: boolean | undefined;
     preferences?: Owned<CollectionPreferences | undefined> | undefined;
     onPreferencesChange?: ((preferences: CollectionPreferences) => void) | undefined;
     pageSizes?: readonly number[] | undefined;
@@ -271,7 +275,7 @@
     bind:this={toolbarElement}
     bind:offsetHeight={toolbarHeight}
   >
-    {#if capabilities.textSearch}
+    {#if props.showTextSearch !== false && capabilities.textSearch}
       <TextFilter
         {collection}
         label={t.table.search({ label: props.label })}
@@ -319,14 +323,16 @@
         {#snippet icon()}<Icon name="refresh" />{/snippet}
       </Button>
     {/if}
-    <TablePreferences
-      {collection}
-      columns={props.sections}
-      {preferences}
-      pageSizes={props.pageSizes}
-      itemsLabel={t.cards.sections}
-      onPreferencesChange={(next) => viewPreferences.propose(next)}
-    />
+    {#if props.showPreferences !== false}
+      <TablePreferences
+        {collection}
+        columns={props.sections}
+        {preferences}
+        pageSizes={props.pageSizes}
+        itemsLabel={t.cards.sections}
+        onPreferencesChange={(next) => viewPreferences.propose(next)}
+      />
+    {/if}
   </div>
 
   {#if collection.status === 'error' && collection.rows.length > 0}
