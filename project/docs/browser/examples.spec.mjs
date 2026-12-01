@@ -611,7 +611,9 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
 test('the gallery covers every public component and links to its own live reference', async ({
   page,
 }) => {
-  test.setTimeout(90_000);
+  // The sweep opens every reference and variant in one browser. Firefox crosses 90 seconds
+  // alongside the full handbook matrix. Keep the individual locator deadlines unchanged.
+  test.setTimeout(180_000);
   const { catalog } = await import('../examples/catalog.mjs');
   const names = Object.keys(catalog).sort((a, b) => a.localeCompare(b));
   const errors = [];

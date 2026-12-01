@@ -143,7 +143,9 @@ test.describe('the pseudo catalogue over every surface', () => {
     await table(page)
       .getByRole('checkbox', { name: /Select all on this page/ })
       .check();
-    await expect(table(page).getByText(/5⟦ selected⟧/)).toBeVisible();
+    const summary = table(page).locator('.hielo-table__summary');
+    await expect(summary).toBeVisible();
+    await expect(summary).toContainText('5⟦ selected⟧');
     await table(page).getByRole('button', { name: '⟦Actions⟧', exact: true }).click();
     await expect(page.getByRole('menuitem', { name: '«Break»' })).toBeVisible();
     await expectMarked(page, 'bulk actions menu');
