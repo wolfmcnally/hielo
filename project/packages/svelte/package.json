@@ -108,8 +108,8 @@
   },
   "dependencies": {
     "@wolfmcnally/hielo-core": "workspace:*",
-    "@wolfmcnally/color": "0.1.0",
-    "@wolfmcnally/istring": "0.1.0",
+    "@wolfmcnally/color": "0.2.0",
+    "@wolfmcnally/istring": "0.2.0",
     "@tanstack/virtual-core": "3.19.13"
   },
   "peerDependencies": {

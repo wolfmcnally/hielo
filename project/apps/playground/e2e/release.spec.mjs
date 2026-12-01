@@ -39,7 +39,7 @@ const PROJECT = fileURLToPath(new URL('../../../', import.meta.url));
 const VERSION = DEFAULT_VERSION;
 // Agua comes from the npm registry at the exact version Hielo pins; the workspace lock holds
 // each package's integrity.
-const AGUA_VERSION = '0.1.0';
+const AGUA_VERSION = '0.2.0';
 const AGUA_NAMES = ['@wolfmcnally/color', '@wolfmcnally/istring', '@wolfmcnally/numeric'];
 // Build output an example may hold from a local run; never copied into a fresh consumer.
 const GENERATED = new Set(['node_modules', '.svelte-kit', 'build', 'dist']);

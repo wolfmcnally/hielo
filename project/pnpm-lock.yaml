@@ -210,14 +210,14 @@ importers:
         specifier: 24.19.2
         version: 24.19.2
       '@wolfmcnally/color':
-        specifier: 0.1.0
-        version: 0.1.0(@wolfmcnally/numeric@0.1.0)
+        specifier: 0.2.0
+        version: 0.2.0(@wolfmcnally/numeric@0.2.0)
       '@wolfmcnally/istring':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       '@wolfmcnally/numeric':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       axe-core:
         specifier: 4.14.1
         version: 4.14.1
@@ -261,8 +261,8 @@ importers:
   apps/playground:
     dependencies:
       '@wolfmcnally/color':
-        specifier: 0.1.0
-        version: 0.1.0(@wolfmcnally/numeric@0.1.0)
+        specifier: 0.2.0
+        version: 0.2.0(@wolfmcnally/numeric@0.2.0)
       '@wolfmcnally/hielo':
         specifier: workspace:*
         version: link:../../packages/svelte
@@ -270,11 +270,11 @@ importers:
         specifier: workspace:*
         version: link:../../packages/core
       '@wolfmcnally/istring':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
       '@wolfmcnally/numeric':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
     devDependencies:
       svelte:
         specifier: 5.59.1
@@ -333,14 +333,14 @@ importers:
         specifier: 3.19.13
         version: 3.19.13
       '@wolfmcnally/color':
-        specifier: 0.1.0
-        version: 0.1.0(@wolfmcnally/numeric@0.1.0)
+        specifier: 0.2.0
+        version: 0.2.0(@wolfmcnally/numeric@0.2.0)
       '@wolfmcnally/hielo-core':
         specifier: workspace:*
         version: link:../core
       '@wolfmcnally/istring':
-        specifier: 0.1.0
-        version: 0.1.0
+        specifier: 0.2.0
+        version: 0.2.0
     devDependencies:
       svelte:
         specifier: 5.59.1
@@ -818,16 +818,16 @@ packages:
   '@vitest/spy@5.1.1':
     resolution: {integrity: sha512-6K8C6alQG1/Yc8/ZI22iJS7JEsxPdVzqtqDq+/xM4Z0mGVykemMVjLhqMy/q6/IHYG3kKD8hKSwRen/ZdyI9vQ==}
 
-  '@wolfmcnally/color@0.1.0':
-    resolution: {integrity: sha512-x3EczqQIC6xVB4yVfTY2Z1LRgO1qb1aWKEsoFTCM7+H5nNVD15l/9QxEHRUZXwWeEghe5KsvpIhluMhruAyK+A==}
+  '@wolfmcnally/color@0.2.0':
+    resolution: {integrity: sha512-p/rjbVqSd1I/3MAX50NvHKYOmYcIIEf1J0SuNE08CDx/02QO/+G7DZ9cJXE1bgir7LUX/Cv00j7cLB8kq4mjpw==}
     peerDependencies:
-      '@wolfmcnally/numeric': ^0.1.0
+      '@wolfmcnally/numeric': ^0.2.0
 
-  '@wolfmcnally/istring@0.1.0':
-    resolution: {integrity: sha512-veS7UXOQGBbHeDiLfbwGT54CKQ8HQRbs3dLFCQMBEfY4RFFua4a9ixJRwLWu8si+z5C0Jq6gqztoxAEyO1biQQ==}
+  '@wolfmcnally/istring@0.2.0':
+    resolution: {integrity: sha512-fBTM7Ld4VOIk0l/AJoUoLn1Jm138iQL94jMR+WLFJB0O51wFEVNiHnTKqEuOg3SK3CJxtEX6g8VL9uyDDdOkMQ==}
 
-  '@wolfmcnally/numeric@0.1.0':
-    resolution: {integrity: sha512-mmj8fh+F9HdSxSTmZCOBFKLeZf58Yl2FfUngJxJr0a6hJQ/bqIx/pwLeN7LdChHp+KzMASK4qT6sHKu0d6Z8Ug==}
+  '@wolfmcnally/numeric@0.2.0':
+    resolution: {integrity: sha512-XWqdP9mW/TwLPONsSIvQe2hkH5EilxyxXqgUTNASQpHdh4gsx/l3t5tfa/47nfXJhg4m1FgLNRZGfNphuC259A==}
 
   acorn-jsx@5.3.2:
     resolution: {integrity: sha512-rq9s+JNhf0IChjtDXxllJ7g41oZk5SlXtp0LHwyA5cejwn7vKmKp4pPri6YEePv2PU65sAsegbXtIinmDFDXgQ==}
@@ -2141,16 +2141,16 @@ snapshots:
 
   '@vitest/spy@5.1.1': {}
 
-  '@wolfmcnally/color@0.1.0(@wolfmcnally/numeric@0.1.0)':
+  '@wolfmcnally/color@0.2.0(@wolfmcnally/numeric@0.2.0)':
     dependencies:
-      '@wolfmcnally/numeric': 0.1.0
+      '@wolfmcnally/numeric': 0.2.0
       zod: 4.1.5
 
-  '@wolfmcnally/istring@0.1.0':
+  '@wolfmcnally/istring@0.2.0':
     dependencies:
       zod: 4.1.5
 
-  '@wolfmcnally/numeric@0.1.0':
+  '@wolfmcnally/numeric@0.2.0':
     dependencies:
       zod: 4.1.5
 

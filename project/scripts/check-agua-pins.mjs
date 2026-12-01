@@ -6,7 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 
-const VERSION = '0.1.0';
+const VERSION = '0.2.0';
 const ZOD = '4.1.5';
 const NAMES = ['@wolfmcnally/color', '@wolfmcnally/istring', '@wolfmcnally/numeric'];
 const manifest = (path) => {

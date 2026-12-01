@@ -3,10 +3,10 @@ packages:
   - apps/*
   - examples/*
 
-# Agua 0.1.0 was pinned on the day it was published, by the owner's direction, with each
+# Agua 0.2.0 was pinned on the day it was published, by the owner's direction, with each
 # package's integrity checked against the registry. Remove these entries once the releases are
 # older than pnpm's minimum release age; nothing else belongs here.
 minimumReleaseAgeExclude:
-  - '@wolfmcnally/color@0.1.0'
-  - '@wolfmcnally/istring@0.1.0'
-  - '@wolfmcnally/numeric@0.1.0'
+  - '@wolfmcnally/color@0.2.0'
+  - '@wolfmcnally/istring@0.2.0'
+  - '@wolfmcnally/numeric@0.2.0'
