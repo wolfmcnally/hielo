@@ -373,6 +373,7 @@
         "ToggleButton",
         "Button"
       ],
+      "MoveDialog browses a source branch and validates the destination": ["MoveDialog"],
       "the action examples keep native command and link behavior and expose a loading result": [
         "Button",
         "Menu"
