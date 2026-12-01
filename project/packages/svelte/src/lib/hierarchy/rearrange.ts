@@ -1,7 +1,14 @@
 // The one set of rules for moving and reordering resources, shared by the Move dialog and by
 // dragging in the tree and the hierarchical table, so the two paths can never disagree.
 import { validateMove, validatePlacement } from '@wolfmcnally/hielo-core';
-import type { MoveRefusal, Placement, ResourceId, ResourceRecord } from '@wolfmcnally/hielo-core';
+import type {
+  CollectionPage,
+  MoveRefusal,
+  Placement,
+  ResourceId,
+  ResourceRecord,
+  ResourceSource,
+} from '@wolfmcnally/hielo-core';
 
 import type { HieloMessages } from '../locale/messages.js';
 
@@ -28,6 +35,55 @@ export interface Rearrange<T> extends MoveRules<T> {
 }
 
 type Reasons = HieloMessages['rearranging'];
+
+/** Only pages whose record parents agree with their listing may enter a destination tree. */
+export function moveDestinationSource<T>(
+  source: ResourceSource<T>,
+  unverifiable: () => string,
+): ResourceSource<T> {
+  async function check(listing: Promise<CollectionPage<T>>, parent?: ResourceId) {
+    const page = await listing;
+    if (page.items.some((record) => record.parentId !== parent)) {
+      throw new Error(unverifiable());
+    }
+    return page;
+  }
+  const loadChildren = source.loadChildren;
+  return {
+    capabilities: source.capabilities,
+    loadRoots: (query, signal) => check(source.loadRoots(query, signal)),
+    ...(loadChildren === undefined
+      ? {}
+      : {
+          loadChildren: (parent, query, signal) =>
+            check(loadChildren.call(source, parent, query, signal), parent),
+        }),
+  };
+}
+
+/** Add loaded destinations without overriding contradictory parent claims or lost move inputs. */
+export function moveEvidence<T>(
+  records: readonly ResourceRecord<T>[],
+  loaded: readonly ResourceRecord<T>[],
+  moving: readonly ResourceId[],
+): readonly ResourceRecord<T>[] {
+  const known = new Map<ResourceId, ResourceRecord<T> | undefined>(
+    records.map((record) => [record.id, record]),
+  );
+  const movedIds = new Set(moving);
+  for (const record of loaded) {
+    const supplied = known.get(record.id);
+    if (supplied === undefined && known.has(record.id)) {
+      continue;
+    }
+    if (supplied !== undefined && supplied.parentId !== record.parentId) {
+      known.set(record.id, undefined);
+    } else if (supplied !== undefined || !movedIds.has(record.id)) {
+      known.set(record.id, record);
+    }
+  }
+  return [...known.values()].filter((record) => record !== undefined);
+}
 
 const REASONS: Record<MoveRefusal['kind'], (reasons: Reasons) => string> = {
   'unknown-resource': (reasons) => reasons.unavailable,

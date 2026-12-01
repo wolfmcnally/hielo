@@ -1,5 +1,0 @@
----
-'@wolfmcnally/hielo': minor
----
-
-Closes surveyed functionality gaps across the existing components, each an opt-in addition that keeps the default unchanged; the Component Functionality Backlog's delivered ledger lists every slice. Highlights: grouped PropertyFilter editing (edit, remove, reorder and join accepted groups, and propose a new group, now opt-in through `groupCreation` on `FilterChips`, `PropertyFilter` and `ResourceTable`); nested and spanned ResourceTable headers with sticky leaves, grouped action confirmation, custom root errors, counts and initial loading; ResourceTree inline-control keyboard navigation; richer choice options, chosen-trigger presentation, supplemental dropdown content and incremental loading; date-only and validated DateRangePicker drafts, shortcuts and week-start override; Drawer, SplitPanel, Tabs, Menu and BreadcrumbGroup placement, focus and navigation options; Cards layout, sticky toolbar and announcements; FileUpload warnings and thumbnails; and status, progress, badge, spinner, pagination, divider and form-field presentation options.

@@ -1,6 +1,0 @@
----
-'@wolfmcnally/hielo-core': minor
-'@wolfmcnally/hielo': minor
----
-
-Add localization and richer states. `@wolfmcnally/hielo` gains `HieloLocale`, which supplies a typed message catalogue (`HieloMessages`, merged group by group over English, with `englishMessages`, `mergeMessages` and `pseudoMessages`) and a locale to every component inside it; `useHieloLocale` and `createFormatters` give the same catalogue and `Intl` formatters (dates in UTC) to application code. Every string the components render comes from the catalogue, and counts, page numbers and the default text of number and date cells are formatted for the locale (`en-US` without a provider). `Pagination`'s, `TextFilter`'s and `MoveDialog`'s labels are now optional, as are the state views' default texts. Both views show placeholder rows while the first page loads, and `ResourceTree` gains the table's no-matches state with Clear filters and its empty-later-page state with Previous page; a source's `UnsupportedQueryError` is shown in the catalogue's words, also over kept rows, without a Retry that could only fail again. `FilterChips`' and `PropertyFilter`'s `onChange` now receives a `describe()` function that words the change in the current catalogue. In `@wolfmcnally/hielo-core`, `selectAll` with the `visible` scope now selects what `page` selects instead of refusing.

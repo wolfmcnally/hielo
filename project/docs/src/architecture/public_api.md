@@ -3715,6 +3715,7 @@ declare function $$render<T>(): {
         open?: boolean | undefined;
         label?: string | undefined;
         records: readonly ResourceRecord<T>[];
+        source?: ResourceSource<T> | undefined;
         ids: readonly ResourceId[];
         itemLabel: (record: ResourceRecord<T>) => string;
         isDestination: (record: ResourceRecord<T>) => boolean;

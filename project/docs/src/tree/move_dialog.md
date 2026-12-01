@@ -20,6 +20,7 @@
 | `open` | Bindable. |
 | `label` | The dialog's heading. |
 | `records` | The current hierarchy evidence: the loaded records. |
+| `source` | Optional destination [resource source](overview.md). Loads roots on open and children as branches expand. |
 | `ids` | The resources to move, read when the dialog opens. |
 | `itemLabel` | Names destinations. |
 | `isDestination` | Whether a resource can hold children. |
@@ -28,5 +29,7 @@
 | `onDismiss`, `returnFocus` | Cancel, and where focus goes when the dialog closes. |
 
 The dialog lists, as a tree, the destinations whose whole ancestry is in `records` and that `isDestination` accepts, and a Top level choice; a resource whose ancestry is missing or loops is not offered at all. Among those offered, a destination that would create a cycle (the moved resource or one under it), one that would change nothing, and one `canMove` refuses are shown with their reason and cannot be chosen. Move is available only for a valid choice, and pressing it checks again: a choice that is no longer offered, or is now refused, is not submitted. A typical application opens the dialog from a Move action and keeps the action pending until it closes, resolving `'cancelled'` when the user cancels.
+
+With `source`, keep supplying the current records of the items being moved. The tree displays the source's listings and adds their loaded records to the ancestry evidence. Return roots without a `parentId` and children with the requested parent's ID. A non-destination or a conflicting or incomplete chain cannot be chosen. Only the opened branches load, with the tree's normal loading, retry and keyboard controls. The dialog starts a fresh destination tree on each open. The application still performs the move and can recheck its rules in `canMove`.
 
 See [ResourceTree](overview.md#moving) for built-in move actions and [Rearranging](rearranging.md) for how the application owns the move.

@@ -31,4 +31,4 @@ From 1.0.0, an API to be removed is first marked deprecated in a minor release, 
 
 ## Releases
 
-A release is built locally with `./bin/pnpm run release:pack -- --version <version>` (the default is `0.1.0`), which writes the two tarballs, their SHA-256 checksums and a file inventory to `project/.release/<version>/` without publishing anything. The [Release Notes](release_notes.md) chapter is the draft for the next release, generated from the unreleased changesets. Publishing, tags and npm access are the operator's.
+A release is built locally with `./bin/pnpm run release:pack -- --version <version>`, which writes the two tarballs, their SHA-256 checksums and a file inventory to `project/.release/<version>/` without publishing anything. The [Release Notes](release_notes.md) chapter is the draft for the next release, generated from the unreleased changesets. Publishing, tags and npm access are the operator's.

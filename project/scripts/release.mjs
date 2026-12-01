@@ -7,7 +7,7 @@
 // moved into place last, so a failed run leaves nothing behind.
 //
 // Usage (through `./bin/pnpm run release:pack -- [--version <semver>] [--out <directory>]`):
-//   --version  the release version (default 0.1.0)
+//   --version  the release version (defaults to DEFAULT_VERSION)
 //   --out      the parent of the version directory (default project/.release)
 // With `--docs` it writes the manual's generated chapters instead (`release:docs`): the public
 // API report from the packed declarations and the draft release notes from the changesets.
@@ -36,7 +36,7 @@ import { apiReport } from './api-report.mjs';
 import { addCompanions } from './declaration-companions.mjs';
 
 export const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-export const DEFAULT_VERSION = '0.1.0';
+export const DEFAULT_VERSION = '0.2.0';
 // Semantic Versioning 2.0.0 (semver.org's recommended expression).
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;

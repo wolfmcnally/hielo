@@ -2166,15 +2166,30 @@ export const catalog = {
       example(
         'Button, MoveDialog',
         `<Button onclick={() => (open = true)}>{copy.move}</Button>
-<MoveDialog bind:open {records} ids={['monthly']} itemLabel={(record) => treeNames[record.id] ?? record.value}
+<MoveDialog bind:open records={records.filter((record) => record.id !== 'archive')} {source} ids={['monthly']}
+  itemLabel={(record) => treeNames[record.id] ?? record.value}
   isDestination={(record) => record.hasChildren === true}
-  onMove={(_, target) => (destination = target)} />
+  onMove={(_, target) => { destination = target; open = false; }} />
 <p aria-live="polite">{destination !== undefined && copy.moved.replace('{destination}', () => targetName)}</p>`,
         `${tree}
 ${treeLabels}
+  import type { ResourceSource } from '@wolfmcnally/hielo-core';
+  const source: ResourceSource<string> = {
+    capabilities: { textSearch: false, filtering: false, sorting: false, paging: [], totalCount: false, matchingCount: false },
+    async loadRoots() {
+      return { items: records.filter((record) => record.parentId === undefined) };
+    },
+    async loadChildren(parent) {
+      return {
+        items: parent === 'archive'
+          ? [{ id: 'archived-reports', parentId: 'archive', value: copy.reports, hasChildren: true }]
+          : records.filter((record) => record.parentId === parent),
+      };
+    },
+  };
   let open = $state(false);
   let destination = $state<string | null>();
-  const targetName = $derived(destination == null ? copy.top : (treeNames[destination] ?? destination));`,
+  const targetName = $derived(destination == null ? copy.top : (treeNames[destination] ?? copy.reports));`,
       ),
       { move: 'Move monthly report', moved: 'Moved to {destination}', top: 'top level', ...treeDefaults },
       treeKeys,

@@ -27,7 +27,7 @@ Internationalization and localization (i18n and l10n) are part of the design:
 
 See [HieloLocale](project/docs/src/foundations/localization.md) in the manual.
 
-**Status:** version 0.1.0 is the first public preview: a resource table and tree with their supporting controls. The API may change before 1.0.
+**Status:** Hielo is in public preview. The API may change before 1.0.
 
 ## Manual
 

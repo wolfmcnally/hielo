@@ -20,7 +20,7 @@ Node 24.22 or later for tooling; an ECMAScript-module build. It has no runtime d
 npm install @wolfmcnally/hielo-core
 ```
 
-Version 0.1.0 is a preview: the API may change before 1.0.
+Hielo is in public preview. The API may change before 1.0.
 
 ## Use
 

@@ -1,5 +1,36 @@
 import { expect, test } from '@playwright/test';
 
+test('MoveDialog browses a source branch and validates the destination', async ({ page }) => {
+  await page.goto('tree/move_dialog.html');
+  const example = page.getByRole('region', { name: 'MoveDialog example' });
+  const open = example.getByRole('button', { name: 'Move monthly report' });
+  const dialog = page.getByRole('dialog', { name: 'Move' });
+  const reports = dialog.locator('[role="treeitem"][data-label="Reports"]');
+  const archive = dialog.locator('[role="treeitem"][data-label="Archive"]');
+  const move = dialog.getByRole('button', { name: 'Move', exact: true });
+
+  await open.click();
+  await expect(reports).toHaveAccessibleName('Reports Already here');
+  await reports.press('Space');
+  await expect(move).toBeDisabled();
+  await expect(reports).toHaveCount(1);
+  await archive.press('ArrowRight');
+  const nested = reports.and(dialog.locator('[aria-level="2"]'));
+  await expect(nested).toBeVisible();
+  await archive.press('ArrowRight');
+  await expect(nested).toBeFocused();
+  await nested.press('Space');
+  await expect(move).toBeEnabled();
+  await move.click();
+  await expect(dialog).not.toBeVisible();
+  await expect(example.getByText('Moved to Reports', { exact: true })).toBeVisible();
+
+  await open.click();
+  await expect(archive).toHaveAttribute('aria-expanded', 'false');
+  await expect(nested).toHaveCount(0);
+  await expect(move).toBeDisabled();
+});
+
 // Choose a live example's variant from its always-visible buttons, by keyboard as a reader would.
 async function selectVariant(page, scope, label) {
   const button = scope

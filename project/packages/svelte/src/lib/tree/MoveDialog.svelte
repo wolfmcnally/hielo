@@ -6,19 +6,31 @@
   `canMove` and performs the move in `onMove`.
 -->
 <script lang="ts" generics="T">
-  import type { ResourceId, ResourceRecord, SelectionState } from '@wolfmcnally/hielo-core';
+  import type {
+    ResourceId,
+    ResourceRecord,
+    ResourceSource,
+    SelectionState,
+  } from '@wolfmcnally/hielo-core';
 
-  import { destinationIds, moveRefusal } from '../hierarchy/rearrange.js';
+  import {
+    destinationIds,
+    moveDestinationSource,
+    moveEvidence,
+    moveRefusal,
+  } from '../hierarchy/rearrange.js';
   import { useHieloLocale } from '../locale/context.svelte.js';
 
   import Button from '../primitives/Button.svelte';
   import Dialog from '../primitives/Dialog.svelte';
+  import { createResourceCollection } from '../state/collection.svelte.js';
   import ResourceTree from './TreeBody.svelte';
 
   let {
     open = $bindable(false),
     label,
     records,
+    source,
     ids,
     itemLabel,
     isDestination,
@@ -32,6 +44,8 @@
     label?: string | undefined;
     /** The current hierarchy evidence: the collection's loaded records. */
     records: readonly ResourceRecord<T>[];
+    /** An optional destination source, loaded one sibling listing at a time while open. */
+    source?: ResourceSource<T> | undefined;
     /** The resources to move; read when the dialog opens. */
     ids: readonly ResourceId[];
     itemLabel: (record: ResourceRecord<T>) => string;
@@ -55,22 +69,61 @@
     | { readonly kind: 'top' }
     | { readonly kind: 'resource'; readonly id: ResourceId }
   >({ kind: 'none' });
+  const selected = $derived<SelectionState>({
+    selected: new Set(choice.kind === 'resource' ? [choice.id] : []),
+  });
   let wasOpen = false;
+  let previousSource: ResourceSource<T> | undefined;
   $effect.pre(() => {
     if (open && !wasOpen) {
       moving = [...ids];
+    }
+    if (open && (!wasOpen || source !== previousSource)) {
       choice = { kind: 'none' };
     }
     wasOpen = open;
+    previousSource = source;
   });
 
+  const selectionOptions = {
+    selection: { mode: 'single' as const },
+    selected: { value: () => selected },
+    onSelectionChange: (next: SelectionState) => {
+      const [first] = next.selected;
+      choice = first === undefined ? { kind: 'none' } : { kind: 'resource', id: first };
+    },
+  };
+  const localCollection = createResourceCollection<T>({
+    ...selectionOptions,
+    local: {
+      records: () => records.filter((record) => destinationSet.has(record.id)),
+      access: { searchable: () => [], property: () => undefined },
+      columns: {},
+    },
+    isDisabled: (id) => refusal(id) !== undefined,
+  });
+  const remoteCollection = $derived(
+    open && source !== undefined
+      ? createResourceCollection<T>({
+          ...selectionOptions,
+          source: moveDestinationSource(source, () => t.unverifiable),
+          isDisabled: (id) => refusal(id) !== undefined,
+        })
+      : undefined,
+  );
+  const collection = $derived(source === undefined ? localCollection : remoteCollection);
+  const loaded = $derived(remoteCollection?.currentRecords() ?? []);
+  const evidence = $derived(source === undefined ? records : moveEvidence(records, loaded, moving));
   // The shared rule: the drag path in the tree and the treegrid asks the same questions.
-  const destinationSet = $derived(destinationIds(records, isDestination));
-  const destinations = $derived(records.filter((record) => destinationSet.has(record.id)));
+  const destinationSet = $derived.by(() => {
+    const known = destinationIds(evidence, isDestination);
+    return source === undefined
+      ? known
+      : new Set(loaded.filter((record) => known.has(record.id)).map((record) => record.id));
+  });
   function refusal(target: ResourceId | null): string | undefined {
-    return moveRefusal(records, moving, target, { isDestination, canMove }, t, destinationSet);
+    return moveRefusal(evidence, moving, target, { isDestination, canMove }, t, destinationSet);
   }
-  const reasons = $derived(new Map(destinations.map((record) => [record.id, refusal(record.id)])));
   const topRefusal = $derived(refusal(null));
   const target = $derived(
     choice.kind === 'top' ? null : choice.kind === 'resource' ? choice.id : undefined,
@@ -87,9 +140,6 @@
     return refusal(chosen);
   }
   const valid = $derived(choiceRefusal(target) === undefined);
-  const selected = $derived<SelectionState>({
-    selected: new Set(choice.kind === 'resource' ? [choice.id] : []),
-  });
 
   function submit() {
     // Revalidate against the hierarchy as it is now.
@@ -116,19 +166,16 @@
         <span class="hielo-move__reason" id="{id}-top-reason">{topRefusal}</span>
       {/if}
     </label>
-    <ResourceTree
-      label={t.destinations}
-      records={destinations}
-      access={{ searchable: () => [], property: () => undefined }}
-      {itemLabel}
-      selection={{ mode: 'single' }}
-      selected={{ value: () => selected }}
-      onSelectionChange={(next) => {
-        const [first] = next.selected;
-        choice = first === undefined ? { kind: 'none' } : { kind: 'resource', id: first };
-      }}
-      itemDisabledReason={(record) => reasons.get(record.id)}
-    />
+    {#if collection !== undefined}
+      {#key collection}
+        <ResourceTree
+          label={t.destinations}
+          {collection}
+          {itemLabel}
+          itemDisabledReason={(record) => refusal(record.id)}
+        />
+      {/key}
+    {/if}
   </div>
   {#snippet footer()}
     <Button
