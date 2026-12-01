@@ -22,6 +22,7 @@ The chosen range and a Choose range button, captioned by a group [FormField](for
 | `value` | `DateRange` | none | Bindable. The applied range; none until one is applied. |
 | `timeZone` | `string` | required | The zone the range's times are in, such as `'UTC'` or `'Europe/Paris'`. Shown in the panel and with the range. |
 | `dateOnly` | `boolean` | `false` | Omit time fields and show only dates in an absolute range summary. Apply uses `00:00` for the start and `23:59` for the end in `timeZone`. |
+| `allowOpenEndedAbsoluteRange` | `boolean` | `false` | Accept either absolute endpoint on its own, or an absolute start and end in the same minute. |
 | `formatTimeOffset` | `(wallClock: string, timeZone: string) => string \| undefined` | none | Appends an authored label to each timed endpoint in the applied absolute summary. |
 | `mode` | `'both'\|'absolute'\|'relative'` | `'both'` | Shows both editors with a switcher or just the selected editor. |
 | `disabled` | `boolean` | `false` | Prevents opening the panel and removes the button from keyboard navigation. |
@@ -61,6 +62,8 @@ Use `absoluteEditor({ draft, setDraft, errors, dateOnly, timeZone })` to supply 
 Label the controls and link each available `errors` message to the field it describes, using the same keys as `draft`. Place `aria-invalid="true"` on the corresponding focusable control so a rejected Apply moves focus there. Enter in an input applies the draft unless the input handles the key itself and prevents its default action. Apply, Cancel and Escape use the picker's usual behavior, including returning focus to Choose range. If the picker is inside a form, leave authored draft inputs unnamed so they stay out of the form data.
 
 A `DateRange` is `{ type: 'absolute', start, end }`, with `start` and `end` wall-clock times `YYYY-MM-DDTHH:MM` in `timeZone`, or `{ type: 'relative', amount, unit }`, the last span of time up to now.
+
+Set `allowOpenEndedAbsoluteRange` to offer since-only and until-only ranges. Leave all fields for the unused endpoint empty. Apply stores that endpoint as `''` and keeps the other endpoint at wall-clock minute precision. A date without a time in a timed range is incomplete. With this option, equal start and end minutes are valid. Reversed endpoints and a completely empty draft still require correction. To remove a saved range, use Clear when enabled. Try the Report period at `/?open-ended-range#/primitives/dates` in the playground.
 
 Use `formatTimeOffset(wallClock, timeZone)` to show an offset beside each applied absolute time. It receives the canonical endpoint and the picker's explicit zone. Return a localized label for that endpoint, or return `undefined` or a blank string to omit the label. It applies to timed summaries, including read-only summaries. The summary, editor and callbacks keep their usual wall-clock times.
 

@@ -31,6 +31,43 @@ test('MoveDialog browses a source branch and validates the destination', async (
   await expect(move).toBeDisabled();
 });
 
+test('MoveDialog preselects a paged destination on each open and waits for confirmation', async ({ page }) => {
+  await page.goto('tree/move_dialog.html');
+  const example = page.getByRole('region', { name: 'MoveDialog example' });
+  await selectVariant(page, example, 'Suggested destination');
+  const open = example.getByRole('button', { name: 'Move monthly report' });
+  const dialog = page.getByRole('dialog', { name: 'Move' });
+  const archive = dialog.locator('[role="treeitem"][data-label="Archive"]');
+  const nested = dialog.locator('[role="treeitem"][data-label="Reports"][aria-level="2"]');
+  const unrelated = dialog.locator('[role="treeitem"][data-label="Reports"][aria-level="1"]');
+  const move = dialog.getByRole('button', { name: 'Move', exact: true });
+  const result = example.getByText('Moved to Reports', { exact: true });
+
+    await open.press('Enter');
+  await expect(archive).toHaveAttribute('aria-expanded', 'true');
+  await expect(nested).toHaveAttribute('aria-selected', 'true');
+  await expect(unrelated).toHaveAttribute('aria-expanded', 'false');
+  await expect(move).toBeEnabled();
+  await expect(result).toHaveCount(0);
+  await dialog.getByRole('radio', { name: 'Top level' }).check();
+  await expect(nested).toHaveAttribute('aria-selected', 'false');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(open).toBeFocused();
+  await expect(result).toHaveCount(0);
+
+    await open.press('Enter');
+  await expect(nested).toHaveAttribute('aria-selected', 'true');
+  await expect(result).toHaveCount(0);
+  await move.click();
+  await expect(dialog).toBeHidden();
+  await expect(result).toBeVisible();
+
+    await open.press('Enter');
+    await expect(nested).toHaveAccessibleName('Reports Already here');
+    await expect(nested).toHaveAttribute('aria-selected', 'false');
+    await expect(move).toBeDisabled();
+});
+
 // Choose a live example's variant from its always-visible buttons, by keyboard as a reader would.
 async function selectVariant(page, scope, label) {
   const button = scope

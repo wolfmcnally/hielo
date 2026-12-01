@@ -20,6 +20,9 @@
   import { demoMessages } from '../../../../docs/examples/locale/locale.js';
 
   const copy = useDemoCopy('primitives.dates');
+  const allowOpenEndedAbsoluteRange =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).has('open-ended-range');
   const arabicDateMessages = demoMessages['ar-SA']!;
   const frenchDateMessages = demoMessages['fr-FR']!;
   const locale = useHieloLocale();
@@ -140,6 +143,7 @@
     <DateRangePicker
       timeZone="UTC"
       bind:value={period}
+      {allowOpenEndedAbsoluteRange}
       {dateDisabledReason}
       {isDateEnabled}
       clearLabel={copy('clear', 'Clear range')}

@@ -157,8 +157,8 @@ export interface RelativeDuration {
 }
 
 /**
- * A DateRangePicker's value: two wall-clock times `YYYY-MM-DDTHH:MM` in the picker's time zone,
- * or the last span of time up to now.
+ * A DateRangePicker's value: wall-clock times `YYYY-MM-DDTHH:MM` in the picker's time zone,
+ * or the last span of time up to now. An open-ended range has one endpoint set to `''`.
  */
 export type DateRange =
   { type: 'absolute'; start: string; end: string } | ({ type: 'relative' } & RelativeDuration);

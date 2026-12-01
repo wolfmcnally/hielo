@@ -1931,6 +1931,34 @@
     "th-TH": "กริดที่ใช้แป้นพิมพ์นำทาง",
     "zh-CN": "键盘导航网格"
   },
+  "manual.MoveDialog.Default.variant": {
+    "en-US": "Default",
+    "ar-SA": "افتراضي",
+    "de-DE": "Standard",
+    "es-ES": "Predeterminado",
+    "fr-FR": "Par défaut",
+    "he-IL": "ברירת מחדל",
+    "hi-IN": "डिफ़ॉल्ट",
+    "ja-JP": "既定",
+    "ko-KR": "기본",
+    "ru-RU": "По умолчанию",
+    "th-TH": "ค่าเริ่มต้น",
+    "zh-CN": "默认"
+  },
+  "manual.MoveDialog.Suggested destination.variant": {
+    "en-US": "Suggested destination",
+    "ar-SA": "الوجهة المقترحة",
+    "de-DE": "Vorgeschlagenes Ziel",
+    "es-ES": "Destino sugerido",
+    "fr-FR": "Destination suggérée",
+    "he-IL": "יעד מוצע",
+    "hi-IN": "सुझाया गया गंतव्य",
+    "ja-JP": "推奨の移動先",
+    "ko-KR": "추천 이동 위치",
+    "ru-RU": "Предлагаемое место назначения",
+    "th-TH": "ปลายทางที่แนะนำ",
+    "zh-CN": "建议的目标位置"
+  },
   "manual.Pagination.Default.variant": {
     "en-US": "Default",
     "ar-SA": "افتراضي",

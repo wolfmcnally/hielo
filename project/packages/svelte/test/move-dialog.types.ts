@@ -35,3 +35,6 @@ const source: ResourceSource<Item> = {
 };
 
 export const withSource: Props = { ...recordsOnly, source };
+export const withInitialPath: Props = { ...withSource, initialDestination: ['reports', 'archive'] };
+export const withInitialParent: Props = { ...recordsOnly, initialDestination: 'reports' };
+export const withInitialTopLevel: Props = { ...recordsOnly, initialDestination: null };

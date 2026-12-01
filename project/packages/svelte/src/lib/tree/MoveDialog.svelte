@@ -12,6 +12,8 @@
     ResourceSource,
     SelectionState,
   } from '@wolfmcnally/hielo-core';
+  import { untrack } from 'svelte';
+  import { SvelteSet } from 'svelte/reactivity';
 
   import {
     destinationIds,
@@ -32,6 +34,7 @@
     records,
     source,
     ids,
+    initialDestination,
     itemLabel,
     isDestination,
     canMove,
@@ -48,6 +51,8 @@
     source?: ResourceSource<T> | undefined;
     /** The resources to move; read when the dialog opens. */
     ids: readonly ResourceId[];
+    /** The choice on open: top level, a destination id, or a root-to-destination path. */
+    initialDestination?: ResourceId | readonly ResourceId[] | null | undefined;
     itemLabel: (record: ResourceRecord<T>) => string;
     /** Whether a resource can hold children, and so be offered as a destination. */
     isDestination: (record: ResourceRecord<T>) => boolean;
@@ -74,9 +79,20 @@
   });
   let wasOpen = false;
   let previousSource: ResourceSource<T> | undefined;
+  let preset = $state.raw<ResourceId | readonly ResourceId[] | null>();
+  const openedForPreset = new SvelteSet<ResourceId>();
+  const presetCursors = new SvelteSet<string>();
   $effect.pre(() => {
     if (open && !wasOpen) {
       moving = [...ids];
+      preset =
+        typeof initialDestination === 'object' && initialDestination !== null
+          ? [...initialDestination]
+          : initialDestination;
+      openedForPreset.clear();
+      presetCursors.clear();
+    } else if (!open || source !== previousSource) {
+      preset = undefined;
     }
     if (open && (!wasOpen || source !== previousSource)) {
       choice = { kind: 'none' };
@@ -89,6 +105,7 @@
     selection: { mode: 'single' as const },
     selected: { value: () => selected },
     onSelectionChange: (next: SelectionState) => {
+      preset = undefined;
       const [first] = next.selected;
       choice = first === undefined ? { kind: 'none' } : { kind: 'resource', id: first };
     },
@@ -141,6 +158,80 @@
   }
   const valid = $derived(choiceRefusal(target) === undefined);
 
+  $effect(() => {
+    if (!open || preset === undefined || collection === undefined) {
+      return;
+    }
+    if (preset === null) {
+      if (choiceRefusal(null) === undefined) choice = { kind: 'top' };
+      preset = undefined;
+      return;
+    }
+
+    // Resolve a local id through already known records. A lazy source needs a path to a
+    // nested target so opening this dialog does not discover destinations by trial and error.
+    let path: readonly ResourceId[] = typeof preset === 'string' ? [preset] : preset;
+    if (typeof preset === 'string' && collection.kind === 'local') {
+      if (!destinationSet.has(preset)) {
+        preset = undefined;
+        return;
+      }
+      const ancestry: ResourceId[] = [];
+      for (let id: ResourceId | undefined = preset; id !== undefined;) {
+        ancestry.push(id);
+        id = collection.record(id)?.parentId;
+      }
+      path = ancestry.reverse();
+    }
+    if (path.length === 0 || new Set(path).size !== path.length) {
+      preset = undefined;
+      return;
+    }
+
+    const rows = collection.rows;
+    for (const [index, id] of path.entries()) {
+      const row = rows.find(({ record }) => record.id === id);
+      if (row === undefined) {
+        const parent = path[index - 1];
+        if (parent === undefined) {
+          if (collection.status === 'loaded') preset = undefined;
+          return;
+        }
+        const listing = rows.find(({ record }) => record.id === parent)?.children;
+        if (listing?.status !== 'loaded' || listing.stale) return;
+        const cursor = listing.nextCursor;
+        const request = JSON.stringify([parent, cursor]);
+        if (cursor === undefined || untrack(() => presetCursors.has(request))) {
+          preset = undefined;
+        } else {
+          presetCursors.add(request);
+          collection.loadMore(parent);
+        }
+        return;
+      }
+      if (row.stale) return;
+      if (row.record.parentId !== path[index - 1] || !destinationSet.has(id)) {
+        preset = undefined;
+        return;
+      }
+      if (index === path.length - 1) {
+        if (choiceRefusal(id) === undefined) choice = { kind: 'resource', id };
+        preset = undefined;
+        return;
+      }
+      // Respect a collapse while the next step is loading. Each cursor is likewise used once.
+      if (!row.expandable || (!row.expanded && untrack(() => openedForPreset.has(id)))) {
+        preset = undefined;
+        return;
+      }
+      openedForPreset.add(id);
+      if (!row.expanded) {
+        collection.expand(id);
+        return;
+      }
+    }
+  });
+
   function submit() {
     // Revalidate against the hierarchy as it is now.
     if (target === undefined || choiceRefusal(target) !== undefined) {
@@ -159,7 +250,10 @@
         checked={choice.kind === 'top'}
         disabled={topRefusal !== undefined}
         aria-describedby={topRefusal === undefined ? undefined : `${id}-top-reason`}
-        onchange={() => (choice = { kind: 'top' })}
+        onchange={() => {
+          preset = undefined;
+          choice = { kind: 'top' };
+        }}
       />
       {t.topLevelOption}
       {#if topRefusal !== undefined}

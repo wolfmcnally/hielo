@@ -51,6 +51,7 @@ Excerpts of the playground example, checked against it by the test suite:
   <DateRangePicker
     timeZone="UTC"
     bind:value={period}
+    {allowOpenEndedAbsoluteRange}
     {dateDisabledReason}
     {isDateEnabled}
     clearLabel={copy('clear', 'Clear range')}

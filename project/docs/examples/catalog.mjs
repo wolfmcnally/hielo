@@ -1945,6 +1945,59 @@ ${extra ? extra + '\n' : ''}  const collection = createResourceCollection({
 const treeLabels = `  const treeNames: Record<string, string> = $derived({
     reports: copy.reports, monthly: copy.monthly, archive: copy.archive,
   });`;
+function moveDialogExample(preset) {
+  const keys = {
+    move: 'manual.MoveDialog.Default.move',
+    moved: 'manual.MoveDialog.Default.moved',
+    top: 'manual.MoveDialog.Default.top',
+    ...treeKeys,
+  };
+  const initial = preset ? "\n  initialDestination={['archive', 'archived-reports']}" : '';
+  const paging = preset ? "['cursor']" : '[]';
+  const continuation = preset
+    ? `    if (parent === 'archive' && query.page?.kind === 'cursor' && query.page.cursor === undefined) {
+      return { items: [], nextCursor: 'archive-reports' };
+    }\n`
+    : '';
+  return localized(
+    example(
+      'Button, MoveDialog',
+      `<Button onclick={() => (open = true)}>{copy.move}</Button>
+<MoveDialog bind:open records={current.filter((record) => record.id !== 'archive')} {source} ids={['monthly']}${initial}
+  itemLabel={(record) => treeNames[record.id] ?? record.value}
+  isDestination={(record) => record.hasChildren === true}
+  onMove={(_, target) => { destination = target; open = false; }} />
+<p aria-live="polite">{destination !== undefined && copy.moved.replace('{destination}', () => targetName)}</p>`,
+      `${tree}
+${treeLabels}
+  import type { ResourceSource } from '@wolfmcnally/hielo-core';
+  let open = $state(false);
+  let destination = $state<string | null>();
+  const current = $derived(records.map((record) =>
+    record.id !== 'monthly' || destination === undefined ? record : {
+      id: record.id, value: record.value, ...(destination === null ? {} : { parentId: destination }),
+    }
+  ));
+  const source: ResourceSource<string> = {
+    capabilities: { textSearch: false, filtering: false, sorting: false, paging: ${paging}, totalCount: false, matchingCount: false },
+    async loadRoots() {
+      return { items: current.filter((record) => record.parentId === undefined) };
+    },
+    async loadChildren(parent${preset ? ', query' : ''}) {
+${continuation}      return {
+        items: parent === 'archive'
+          ? [{ id: 'archived-reports', parentId: 'archive', value: copy.reports, hasChildren: true }]
+          : current.filter((record) => record.parentId === parent),
+      };
+    },
+  };
+  const targetName = $derived(destination == null ? copy.top : (treeNames[destination] ?? copy.reports));`,
+    ),
+    { move: 'Move monthly report', moved: 'Moved to {destination}', top: 'top level', ...treeDefaults },
+    keys,
+  );
+}
+
 const treeAccess = `  const access = {
     searchable: (value: string) => [value],
     property: (value: string, property: string) => property === 'name' ? value : undefined,
@@ -2160,41 +2213,10 @@ export const catalog = {
       reportKeys,
     ),
   ),
-  MoveDialog: component(
-    'Select a valid destination for resources in a hierarchy.',
-    localized(
-      example(
-        'Button, MoveDialog',
-        `<Button onclick={() => (open = true)}>{copy.move}</Button>
-<MoveDialog bind:open records={records.filter((record) => record.id !== 'archive')} {source} ids={['monthly']}
-  itemLabel={(record) => treeNames[record.id] ?? record.value}
-  isDestination={(record) => record.hasChildren === true}
-  onMove={(_, target) => { destination = target; open = false; }} />
-<p aria-live="polite">{destination !== undefined && copy.moved.replace('{destination}', () => targetName)}</p>`,
-        `${tree}
-${treeLabels}
-  import type { ResourceSource } from '@wolfmcnally/hielo-core';
-  const source: ResourceSource<string> = {
-    capabilities: { textSearch: false, filtering: false, sorting: false, paging: [], totalCount: false, matchingCount: false },
-    async loadRoots() {
-      return { items: records.filter((record) => record.parentId === undefined) };
-    },
-    async loadChildren(parent) {
-      return {
-        items: parent === 'archive'
-          ? [{ id: 'archived-reports', parentId: 'archive', value: copy.reports, hasChildren: true }]
-          : records.filter((record) => record.parentId === parent),
-      };
-    },
-  };
-  let open = $state(false);
-  let destination = $state<string | null>();
-  const targetName = $derived(destination == null ? copy.top : (treeNames[destination] ?? copy.reports));`,
-      ),
-      { move: 'Move monthly report', moved: 'Moved to {destination}', top: 'top level', ...treeDefaults },
-      treeKeys,
-    ),
-  ),
+  MoveDialog: component('Select a valid destination for resources in a hierarchy.', {
+    Default: moveDialogExample(false),
+    'Suggested destination': moveDialogExample(true),
+  }),
   Pagination: component('Navigate between pages of resources.', {
     Default: localized(
       collectionExample(

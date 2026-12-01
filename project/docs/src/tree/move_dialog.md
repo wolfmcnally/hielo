@@ -22,6 +22,7 @@
 | `records` | The current hierarchy evidence: the loaded records. |
 | `source` | Optional destination [resource source](overview.md). Loads roots on open and children as branches expand. |
 | `ids` | The resources to move, read when the dialog opens. |
+| `initialDestination` | Optional choice read when the dialog opens. Pass `null` for Top level, an ID, or a path of IDs from a root through the destination. |
 | `itemLabel` | Names destinations. |
 | `isDestination` | Whether a resource can hold children. |
 | `canMove` | Optional application rules: `true`, or why a destination is refused. |
@@ -31,5 +32,7 @@
 The dialog lists, as a tree, the destinations whose whole ancestry is in `records` and that `isDestination` accepts, and a Top level choice; a resource whose ancestry is missing or loops is not offered at all. Among those offered, a destination that would create a cycle (the moved resource or one under it), one that would change nothing, and one `canMove` refuses are shown with their reason and cannot be chosen. Move is available only for a valid choice, and pressing it checks again: a choice that is no longer offered, or is now refused, is not submitted. A typical application opens the dialog from a Move action and keeps the action pending until it closes, resolving `'cancelled'` when the user cancels.
 
 With `source`, keep supplying the current records of the items being moved. The tree displays the source's listings and adds their loaded records to the ancestry evidence. Return roots without a `parentId` and children with the requested parent's ID. A non-destination or a conflicting or incomplete chain cannot be chosen. Only the opened branches load, with the tree's normal loading, retry and keyboard controls. The dialog starts a fresh destination tree on each open. The application still performs the move and can recheck its rules in `canMove`.
+
+Use a single ID for a destination in `records` or in the source's opening root listing. For a nested source destination, pass the full path, for example `initialDestination={['archive', 'archived-reports']}`. The dialog expands only those ancestors and follows their child continuations as needed. Each step must come from the expected parent listing. A missing, stale or refused destination cannot enable Move. A user's choice takes precedence over a pending suggestion. The **Suggested destination** example opens on a nested folder found on a child continuation and still waits for confirmation.
 
 See [ResourceTree](overview.md#moving) for built-in move actions and [Rearranging](rearranging.md) for how the application owns the move.

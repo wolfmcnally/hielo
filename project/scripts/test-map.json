@@ -95,7 +95,7 @@
       "helpers": ["openPrimitives"]
     },
     "apps/playground/e2e/dates.spec.ts": {
-      "goto": ["/#/primitives/dates"]
+      "goto": ["/#/primitives/dates", "/?open-ended-range#/primitives/dates"]
     },
     "apps/playground/e2e/dialog-popover.spec.ts": {
       "cross": "changes the route other than by a literal goto or helper"
@@ -374,6 +374,9 @@
         "Button"
       ],
       "MoveDialog browses a source branch and validates the destination": ["MoveDialog"],
+      "MoveDialog preselects a paged destination on each open and waits for confirmation": [
+        "MoveDialog"
+      ],
       "the action examples keep native command and link behavior and expose a loading result": [
         "Button",
         "Menu"

@@ -421,6 +421,93 @@ test('an absolute range is picked and typed, and an invalid one is explained', a
   await expect(summary).toHaveText(applied);
   await page.keyboard.press('Enter');
   await expect(field('Start time')).toHaveValue('00:00');
+
+  // Omitting an endpoint remains invalid without the opt-in.
+  await field('End date').fill('');
+  await field('End time').fill('');
+  await dialog.getByRole('button', { name: 'Apply' }).click();
+  await expect(field('End date')).toHaveAccessibleDescription(/Enter a real date/);
+  await expect(summary).toHaveText(applied);
+});
+
+test('open-ended absolute ranges keep canonical wall-clock endpoints and reopen the saved draft', async ({
+  page,
+}) => {
+  await page.goto('/?open-ended-range#/primitives/dates');
+  const trigger = timedRange(page).getByRole('button', { name: 'Choose range' });
+  const summary = timedRange(page).locator('.hielo-date-range__summary');
+  const dialog = page.getByRole('dialog', { name: 'Choose range' });
+  const field = (name: string) => dialog.getByRole('textbox', { name, exact: true });
+  const apply = dialog.getByRole('button', { name: 'Apply' });
+  const events = page.getByTestId('range-events');
+  const values = page.getByTestId('date-values');
+  const day = '2026-11-25';
+  const minute = `${day}T09:05`;
+  const expectRange = (start: string, end: string) =>
+    expect(values).toHaveText(
+      JSON.stringify({ due: day, at: '09:30', period: { type: 'absolute', start, end } }),
+    );
+
+  await trigger.press('Enter');
+  await apply.click();
+  await expect(field('Start date')).toHaveAccessibleDescription(/Enter a real date/);
+  await field('Start date').fill(day);
+  await apply.click();
+  await expect(field('Start time')).toHaveAccessibleDescription(/Enter a time/);
+  await field('Start time').fill('9:05');
+  await field('Start time').press('Enter');
+  await expect(trigger).toBeFocused();
+  await expectRange(minute, '');
+  await expect(summary).toHaveText(`Start date: ${medium(day)}, 09:05 (UTC)`);
+
+  await trigger.press('Enter');
+  await expect(field('Start date')).toHaveValue(day);
+  await expect(field('Start time')).toHaveValue('09:05');
+  await expect(field('End date')).toHaveValue('');
+  await expect(field('End time')).toHaveValue('');
+  await field('Start date').fill('');
+  await field('Start time').fill('');
+  await field('End time').fill('09:05');
+  await apply.click();
+  await expect(field('End date')).toHaveAccessibleDescription(/Enter a real date/);
+  await expectRange(minute, '');
+  await field('End date').fill(day);
+  await apply.click();
+  await expectRange('', minute);
+  await expect(summary).toHaveText(`End date: ${medium(day)}, 09:05 (UTC)`);
+
+  await trigger.press('Enter');
+  await expect(field('Start date')).toHaveValue('');
+  await expect(field('Start time')).toHaveValue('');
+  await expect(field('End date')).toHaveValue(day);
+  await expect(field('End time')).toHaveValue('09:05');
+  await expect(dialog.getByRole('grid').first()).toHaveAccessibleName('November 2026');
+  await field('Start date').fill(day);
+  await field('Start time').fill('09:06');
+  await apply.click();
+  await expect(field('End date')).toHaveAccessibleDescription(/The range must end after/);
+  await expectRange('', minute);
+  await field('Start time').fill('09:05');
+  await apply.click();
+  await expectRange(minute, minute);
+
+  await trigger.press('Enter');
+  await expect(field('Start time')).toHaveValue('09:05');
+  await expect(field('End time')).toHaveValue('09:05');
+  await dialog.getByRole('button', { name: 'Clear range' }).click();
+  await expect(trigger).toBeFocused();
+  await expect(summary).toHaveText('No range chosen');
+  await expect(values).toHaveText(JSON.stringify({ due: day, at: '09:30' }));
+  await expect(events).toHaveText('{"rangeApplies":3,"rangeClears":1}');
+
+  // An opt-in for absolute ranges still accepts and reopens the ordinary relative choice.
+  await trigger.press('Enter');
+  await dialog.getByRole('radio', { name: 'Relative range' }).check();
+  await dialog.getByRole('radio', { name: 'Last 7 days' }).check();
+  await apply.click();
+  await expect(summary).toHaveText('Last 7 days (UTC)');
+  await trigger.press('Enter');
+  await expect(dialog.getByRole('radio', { name: 'Last 7 days' })).toBeChecked();
 });
 
 test('two-month range keeps endpoints and one keyboard stop across a month boundary', async ({

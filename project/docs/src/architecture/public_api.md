@@ -1728,6 +1728,7 @@ type $$ComponentProps = {
     readonly?: boolean | undefined;
     mode?: RangeMode | undefined;
     dateOnly?: boolean | undefined;
+    allowOpenEndedAbsoluteRange?: boolean | undefined;
     formatTimeOffset?: ((wallClock: string, timeZone: string) => string | undefined) | undefined;
     startOfWeek?: number | undefined;
     calendarLabel?: string | undefined;
@@ -3719,6 +3720,7 @@ declare function $$render<T>(): {
         records: readonly ResourceRecord<T>[];
         source?: ResourceSource<T> | undefined;
         ids: readonly ResourceId[];
+        initialDestination?: ResourceId | readonly ResourceId[] | null | undefined;
         itemLabel: (record: ResourceRecord<T>) => string;
         isDestination: (record: ResourceRecord<T>) => boolean;
         canMove?: ((ids: readonly ResourceId[], target: ResourceId | null) => true | string) | undefined;

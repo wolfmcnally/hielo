@@ -62,6 +62,7 @@
     readonly = false,
     mode = 'both',
     dateOnly = false,
+    allowOpenEndedAbsoluteRange = false,
     formatTimeOffset,
     dateDisabledReason,
     isDateEnabled,
@@ -89,6 +90,8 @@
     mode?: RangeMode | undefined;
     /** Edit absolute dates without times, applying the first and last minute of the chosen days. */
     dateOnly?: boolean | undefined;
+    /** Permit one missing absolute endpoint, or two endpoints at the same minute. */
+    allowOpenEndedAbsoluteRange?: boolean | undefined;
     /** Label appended to each applied absolute time, given its wall-clock endpoint and zone. */
     formatTimeOffset?: ((wallClock: string, timeZone: string) => string | undefined) | undefined;
     startOfWeek?: number | undefined;
@@ -154,7 +157,16 @@
   $effect(() => {
     // A whole-range error belongs to the draft the application rejected.
     if (validate) {
-      void [kind, dateOnly, startDate, startTime, endDate, endTime, relative];
+      void [
+        kind,
+        dateOnly,
+        allowOpenEndedAbsoluteRange,
+        startDate,
+        startTime,
+        endDate,
+        endTime,
+        relative,
+      ];
     }
     rangeError = undefined;
   });
@@ -187,9 +199,14 @@
   }
 
   function replaceAbsoluteDraft(range?: AbsoluteRange) {
-    [startDate, startTime] = range ? splitWallClock(range.start) : ['', START_OF_DAY];
-    [endDate, endTime] = range ? splitWallClock(range.end) : ['', END_OF_DAY];
-    focusDate = parseDate(startDate) ?? now;
+    [startDate, startTime] = range
+      ? splitWallClock(range.start)
+      : ['', allowOpenEndedAbsoluteRange ? '' : START_OF_DAY];
+    [endDate, endTime] = range
+      ? splitWallClock(range.end)
+      : ['', allowOpenEndedAbsoluteRange ? '' : END_OF_DAY];
+    focusDate =
+      parseDate(startDate) ?? (allowOpenEndedAbsoluteRange ? parseDate(endDate) : null) ?? now;
     errors = {};
     rangeError = undefined;
   }
@@ -216,8 +233,13 @@
     if (start === null || parseDate(endDate) !== null || date < start) {
       startDate = date;
       endDate = '';
+      if (allowOpenEndedAbsoluteRange) {
+        if (startTime === '') startTime = START_OF_DAY;
+        endTime = '';
+      }
     } else {
       endDate = date;
+      if (allowOpenEndedAbsoluteRange && endTime === '') endTime = END_OF_DAY;
     }
   }
 
@@ -225,6 +247,10 @@
     return date === null
       ? messages.invalidDate
       : dateUnavailableReason(date, dateDisabledReason, isDateEnabled, messages.unavailableDate);
+  }
+
+  function endpointOmitted(date: string, time: string): boolean {
+    return allowOpenEndedAbsoluteRange && date.trim() === '' && (dateOnly || time.trim() === '');
   }
 
   function showEndpoint(date: string | null) {
@@ -257,16 +283,18 @@
       const endDay = parseDate(endDate);
       const startClock = dateOnly ? START_OF_DAY : parseTime(startTime);
       const endClock = dateOnly ? END_OF_DAY : parseTime(endTime);
+      const noStart = endpointOmitted(startDate, startTime);
+      const noEnd = endpointOmitted(endDate, endTime);
       errors = {
-        startDate: endpointError(startDay),
-        startTime: startClock ? undefined : messages.invalidTime,
-        endDate: endpointError(endDay),
-        endTime: endClock ? undefined : messages.invalidTime,
+        startDate: noStart && !noEnd ? undefined : endpointError(startDay),
+        startTime: noStart || startClock ? undefined : messages.invalidTime,
+        endDate: noEnd && !noStart ? undefined : endpointError(endDay),
+        endTime: noEnd || endClock ? undefined : messages.invalidTime,
       };
       if (Object.values(errors).every((error) => error === undefined)) {
-        const start = `${startDay}T${startClock}`;
-        const end = `${endDay}T${endClock}`;
-        if (end > start) {
+        const start = noStart ? '' : `${startDay}T${startClock}`;
+        const end = noEnd ? '' : `${endDay}T${endClock}`;
+        if (noStart || noEnd || end > start || (allowOpenEndedAbsoluteRange && end === start)) {
           commit({ type: 'absolute', start, end });
           return;
         }
@@ -323,14 +351,18 @@
     const offset = formatTimeOffset?.(wallClock, timeZone)?.trim();
     return offset ? `${formatted}, ${time} ${offset}` : `${formatted}, ${time}`;
   };
+  function absoluteLabel({ start, end }: AbsoluteRange): string | undefined {
+    if (allowOpenEndedAbsoluteRange) {
+      if (start === '') return end === '' ? undefined : `${messages.endDate}: ${at(end)}`;
+      if (end === '') return `${messages.startDate}: ${at(start)}`;
+    }
+    return `${at(start)} – ${at(end)}`;
+  }
   const summary = $derived.by(() => {
     if (selected === undefined) {
       return messages.noRange;
     }
-    const range =
-      selected.type === 'absolute'
-        ? `${at(selected.start)} – ${at(selected.end)}`
-        : relativeLabel(selected);
+    const range = selected.type === 'absolute' ? absoluteLabel(selected) : relativeLabel(selected);
     return range === undefined ? messages.noRange : messages.inZone({ range, timeZone });
   });
 </script>
