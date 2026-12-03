@@ -44,7 +44,6 @@
 
   type MenuEntries = readonly (MenuItem | MenuGroup)[];
   type LoadOptions = (query: string, signal: AbortSignal) => Promise<MenuEntries>;
-  type LoadResult = { status: 'ready'; items: MenuEntries } | { status: 'error' };
 
   /** The props of `Menu`. */
   export type MenuProps = {
@@ -74,21 +73,11 @@
           loadOptions: LoadOptions;
         }
     );
-
-  function cssColor({ red, green, blue, alpha }: Color): string {
-    return `rgb(${red * 255} ${green * 255} ${blue * 255} / ${alpha})`;
-  }
-
-  function swatchPaint(colour: string | Color | AdaptiveColor) {
-    if (typeof colour === 'string') return { background: colour };
-    if ('red' in colour) return { background: cssColor(colour) };
-    return { light: cssColor(colour.light), dark: cssColor(colour.dark) };
-  }
 </script>
 
 <script lang="ts">
-  import { matchesTokens, searchTokens } from '@wolfmcnally/hielo-core';
-  import { untrack, type Snippet } from 'svelte';
+  import { searchTokens } from '@wolfmcnally/hielo-core';
+  import type { Snippet } from 'svelte';
   import { activeElementOf } from '../a11y/focus.js';
   import { createRovingFocus, isTyping } from '../a11y/roving-focus.js';
   import { useHieloLocale } from '../locale/context.svelte.js';
@@ -97,6 +86,9 @@
   import Button, { type ButtonProps } from './Button.svelte';
   import Icon from './Icon.svelte';
   import { isMenuGroup } from './menu.js';
+  import { createMenuLoader, filterMenuEntries, isHeadinglessGroup } from './menu-loader.svelte.js';
+  import { createTriggerPress, hasModifier, hasShortcutModifier } from './menu-press.js';
+  import { swatchPaint } from './swatch.js';
   import './no-select.css';
 
   let {
@@ -164,32 +156,13 @@
   const searching = $derived(searchable && !inBar);
   const dialog = $derived(searching || loadOptions !== undefined);
   const tokens = $derived(searching && !loadOptions ? searchTokens(query) : []);
-  let requestVersion = $state(0);
-  const request = $derived(
-    open && !disabled && loadOptions
-      ? { source: loadOptions, query, version: requestVersion }
-      : undefined,
-  );
-  let loaded = $state.raw<{ request: NonNullable<typeof request>; result: LoadResult }>();
-  const result = $derived(loaded && loaded.request === request ? loaded.result : undefined);
-  const status = $derived(loadOptions ? (result?.status ?? 'loading') : undefined);
-
-  $effect(() => {
-    const current = request;
-    if (!current) return;
-    const controller = new AbortController();
-
-    void untrack(async () => {
-      let result: LoadResult;
-      try {
-        result = { status: 'ready', items: await current.source(current.query, controller.signal) };
-      } catch {
-        result = { status: 'error' };
-      }
-      if (!controller.signal.aborted && current === request) loaded = { request: current, result };
-    });
-    return () => controller.abort();
+  const loader = createMenuLoader({
+    open: () => open,
+    disabled: () => disabled,
+    query: () => query,
+    loadOptions: () => loadOptions,
   });
+  const status = $derived(loader.status);
 
   let retryItem = $state<HTMLElement>();
   const roving = createRovingFocus({
@@ -201,24 +174,7 @@
   });
 
   // Empty headingless groups render nothing; a headingless group is set off by separators.
-  const headingless = (entry: MenuItem | MenuGroup | undefined): entry is MenuGroup =>
-    entry !== undefined && isMenuGroup(entry) && !entry.text && !entry.disclosure;
-  const entries = $derived.by(() => {
-    const available = loadOptions
-      ? result?.status === 'ready'
-        ? result.items
-        : []
-      : (items ?? []);
-    if (tokens.length === 0) {
-      return available.filter((entry) => !(headingless(entry) && entry.items.length === 0));
-    }
-    const matches = (item: MenuItem) => matchesTokens(tokens, [item.text]);
-    return available.flatMap((entry): (MenuItem | MenuGroup)[] => {
-      if (!isMenuGroup(entry)) return matches(entry) ? [entry] : [];
-      const matching = entry.items.filter(matches);
-      return matching.length > 0 ? [{ ...entry, items: matching }] : [];
-    });
-  });
+  const entries = $derived(filterMenuEntries(loadOptions ? loader.items : (items ?? []), tokens));
 
   $effect.pre(() => {
     if (!open || !popup) return;
@@ -310,7 +266,7 @@
   function markClosed() {
     open = false;
     query = '';
-    if (loadOptions) requestVersion += 1;
+    loader.reset();
   }
 
   function hide(restore: boolean) {
@@ -351,7 +307,7 @@
     }
   }
   function onTriggerClick(event: MouseEvent) {
-    if (hoverVisit && open && pressingTrigger && pressByMouse) {
+    if (hoverVisit && open && triggerPress.pressing && triggerPress.byMouse) {
       hoverVisit = false;
       event.preventDefault();
       if (!popup?.contains(activeElementOf(popup))) {
@@ -398,14 +354,6 @@
       hide(true);
     }
     onItemClick(item.id);
-  }
-
-  function hasShortcutModifier(event: MouseEvent | KeyboardEvent) {
-    return event.altKey || event.ctrlKey || event.metaKey;
-  }
-
-  function hasModifier(event: MouseEvent | KeyboardEvent) {
-    return hasShortcutModifier(event) || event.shiftKey;
   }
 
   function onItemClickEvent(event: MouseEvent, item: MenuItem) {
@@ -491,74 +439,16 @@
     }
   }
 
-  // A primary press on the enabled trigger, held until its release or cancellation: the
-  // trigger's own toggle closes an open menu. Where a press does not focus the button (Safari on
-  // macOS), focus leaves the popup for no element; closing on that focusout would let the click
-  // open the menu again, so the blur is held until the press ends. A press that ends without the
-  // toggle closing the menu (dragged off, cancelled) then closes it if focus is still outside.
-  let pressingTrigger = false;
-  let pressByMouse = false;
-  let blurDuringPress = false;
-  // Each press is a generation: a release, cancellation or queued check belongs to its own
-  // press only, so a newer press or another pointer never ends it early.
-  let press = 0;
-  let stopPress: (() => void) | undefined;
-  let settle: ReturnType<typeof setTimeout> | undefined;
-  function onTriggerPointerdown(event: PointerEvent) {
-    if (!event.isPrimary || event.button !== 0 || disabled) {
-      return;
-    }
-    stopPress?.();
-    clearTimeout(settle);
-    const generation = (press += 1);
-    const pointer = event.pointerId;
-    const view = event.view ?? window;
-    const end = (ended: PointerEvent) => {
-      if (ended.pointerId !== pointer) {
-        return;
-      }
-      stopPress?.();
-      // After the click the release may produce, and its toggle.
-      settle = setTimeout(() => {
-        if (generation !== press) {
-          return;
-        }
-        const active = trigger?.ownerDocument.activeElement ?? null;
-        if (blurDuringPress && open && active !== trigger && !popup?.contains(active)) {
-          hide(false);
-        }
-        pressingTrigger = false;
-        blurDuringPress = false;
-      });
-    };
-    stopPress = () => {
-      view.removeEventListener('pointerup', end, true);
-      view.removeEventListener('pointercancel', end, true);
-      stopPress = undefined;
-    };
-    pressingTrigger = true;
-    pressByMouse = event.pointerType === 'mouse';
-    blurDuringPress = false;
-    view.addEventListener('pointerup', end, true);
-    view.addEventListener('pointercancel', end, true);
-  }
-  $effect(() => () => {
-    stopPress?.();
-    clearTimeout(settle);
+  const triggerPress = createTriggerPress({
+    disabled: () => disabled,
+    open: () => open,
+    trigger: () => trigger,
+    popup: () => popup,
+    onBlurDismiss: () => hide(false),
   });
-
-  // Focus leaving the trigger and popup closes the menu, including when it leaves the
-  // document (no related target), as it does from the page's last control.
-  function onfocusout(event: FocusEvent) {
-    const next = event.relatedTarget as Node | null;
-    if (pressingTrigger && next === null) {
-      blurDuringPress = true;
-      return;
-    }
-    if (open && (next === null || (!popup?.contains(next) && next !== trigger))) {
-      hide(false);
-    }
-  }
+  const onTriggerPointerdown = triggerPress.onPointerdown;
+  const onfocusout = triggerPress.onFocusout;
+  $effect(() => () => triggerPress.dispose());
 </script>
 
 {#snippet chevron()}
@@ -781,16 +671,14 @@
       role="menuitem"
       tabindex="-1"
       data-menu-retry
-      onclick={() => {
-        if (open && status === 'error') requestVersion += 1;
-      }}
+      onclick={() => loader.retry()}
       onkeydown={onMenuActionKeydown}
     >
       {@render text(locale.messages.states.retry, false)}
     </div>
   {/if}
   {#each entries as entry, g (entry.id)}
-    {#if g > 0 && (headingless(entry) || headingless(entries[g - 1]))}
+    {#if g > 0 && (isHeadinglessGroup(entry) || isHeadinglessGroup(entries[g - 1]))}
       <div class="hielo-menu__separator" role="separator"></div>
     {/if}
     {#if isMenuGroup(entry)}
