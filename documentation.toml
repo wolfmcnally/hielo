@@ -5,6 +5,7 @@ rust = "1.91.1"
 
 [book]
 directory = "project/docs"
+favicon = "art/hielo-logo.svg"
 # Authored theme scripts, book-relative; each must be named in additional-js.
 # The examples builder generates the live-example bundle inside the validated output.
 scripts = ["theme/component-graph.js"]

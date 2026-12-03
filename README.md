@@ -1,4 +1,4 @@
-# 🧊 Hielo
+# <img src="art/hielo-logo.svg" alt="" width="40" height="40" valign="middle"> Hielo
 
 by Wolf McNally
 

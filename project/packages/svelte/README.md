@@ -1,4 +1,4 @@
-# 🧊 Hielo
+# <img src="https://wolfmcnally.github.io/hielo/favicon.svg" alt="" width="40" height="40" valign="middle"> Hielo
 
 by Wolf McNally
 

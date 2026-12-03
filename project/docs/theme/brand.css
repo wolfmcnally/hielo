@@ -1,0 +1,13 @@
+.menu-title::before {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-inline-end: 0.35em;
+  vertical-align: -0.15em;
+  background: url('../favicon.svg') center / contain no-repeat;
+  content: '';
+}
+
+.hielo-book-mark {
+  vertical-align: middle;
+}

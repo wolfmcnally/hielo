@@ -313,6 +313,16 @@ def build(root: Path, settings: dict, *, for_release: bool = False) -> Path:
     runtime.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="docs-build-", dir=runtime) as temporary:
         destination = Path(temporary) / "html"
+        if favicon := settings["book"].get("favicon"):
+            logo = inside(root, root / favicon)
+            if logo.suffix != ".svg" or not logo.is_file():
+                raise ValueError("the configured favicon must be a repository SVG")
+            # Give mdBook a build-local theme so it emits its native SVG icon links
+            # without a fallback to the default PNG or a second tracked copy.
+            theme = Path(temporary) / "theme"
+            theme.mkdir()
+            shutil.copyfile(logo, theme / "favicon.svg")
+            env["MDBOOK_OUTPUT__HTML__THEME"] = str(theme)
         print(
             run(
                 [

@@ -1,5 +1,5 @@
 [book]
-title = "🧊 Hielo"
+title = "Hielo"
 authors = ["Wolf McNally"]
 description = "A Svelte-native, TypeScript-first design system for resource-management applications."
 language = "en"
@@ -16,7 +16,7 @@ on_failure = "bail"
 
 [output.html]
 site-url = "/"
-additional-css = ["mdbook-admonish.css", "theme/component-graph.css", "theme/examples.css"]
+additional-css = ["mdbook-admonish.css", "theme/component-graph.css", "theme/examples.css", "theme/brand.css"]
 additional-js = ["theme/component-graph.js"]
 
 [output.html.playground]
