@@ -177,3 +177,31 @@ export function announceCollection<T>(
     },
   };
 }
+
+/**
+ * Resets a collection view's scroll container back to the top whenever `collection.viewRevision`
+ * advances (ADR-007: filter, sort, search, or page change).
+ */
+export function resetScrollOnViewChange<T>(
+  collection: ResourceCollection<T>,
+  region: () => HTMLElement | undefined,
+  options: { readonly resetScrollTop?: boolean } = {},
+): void {
+  const { resetScrollTop = true } = options;
+  let revision = untrack(() => collection.viewRevision);
+  $effect(() => {
+    const next = collection.viewRevision;
+    untrack(() => {
+      const element = region();
+      if (next !== revision && element) {
+        revision = next;
+        if (resetScrollTop) {
+          element.scrollTop = 0;
+        }
+        if (element.getBoundingClientRect().top < 0) {
+          element.scrollIntoView({ block: 'start' });
+        }
+      }
+    });
+  });
+}

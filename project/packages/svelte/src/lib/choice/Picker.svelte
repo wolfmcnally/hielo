@@ -11,7 +11,7 @@
   the list opens on it and whenever it moves, and a minimum keeps the list from vanishing.
 -->
 <script lang="ts">
-  import { untrack, type Snippet } from 'svelte';
+  import type { Snippet } from 'svelte';
   import '../primitives/visually-hidden.css';
 
   import { firstFocusable } from '../a11y/focus.js';
@@ -22,6 +22,12 @@
   import '../primitives/no-select.css';
   import ChoiceResultCount from './ChoiceResultCount.svelte';
   import ChoiceStatusView from './ChoiceStatus.svelte';
+  import {
+    focusLeftCombobox,
+    isComposingInput,
+    isImeOrShortcutKey,
+    syncVirtualReveal,
+  } from './combobox.svelte.js';
   import Dropdown from './Dropdown.svelte';
   import Listbox from './Listbox.svelte';
   import { firstOptionIndex, indexOptionLabels, indexOptionValues } from './option-index.js';
@@ -179,25 +185,13 @@
     active = flat[first ?? 0]?.value;
   }
 
-  let lastReveal: { entries: readonly ChoiceEntry[]; index: number } | undefined;
-
-  // Entries can move the active row without moving its option index, for example by adding a
-  // group heading. In that case the dropdown's active id stays the same, so ask it to reveal too.
-  $effect(() => {
-    const index = activeIndex;
-    if (!virtualization || !open || index < 0) {
-      lastReveal = undefined;
-      return;
-    }
-    const entries = shown;
-    const sameIndexRefresh = lastReveal?.index === index && lastReveal.entries !== entries;
-    lastReveal = { entries, index };
-    untrack(() => {
-      listbox?.reveal(index);
-      if (sameIndexRefresh) {
-        dropdown?.reveal();
-      }
-    });
+  syncVirtualReveal({
+    enabled: () => Boolean(virtualization),
+    open: () => open,
+    activeIndex: () => activeIndex,
+    entries: () => shown,
+    revealListbox: (index) => listbox?.reveal(index),
+    revealDropdown: () => dropdown?.reveal(),
   });
 
   function close() {
@@ -247,7 +241,7 @@
   function onkeydown(event: KeyboardEvent) {
     if (unavailable) return;
     // Keys that compose text through an input method are the method's.
-    if (event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) {
+    if (isImeOrShortcutKey(event)) {
       return;
     }
     const key = event.key;
@@ -303,9 +297,7 @@
   }
 
   function onfocusout(event: FocusEvent) {
-    const next = event.relatedTarget as Node | null;
-    const panel = element?.ownerDocument.getElementById(`${id}-panel`);
-    if (open && next !== element && !panel?.contains(next)) {
+    if (open && focusLeftCombobox(event, element, `${id}-panel`)) {
       close();
     }
   }
@@ -391,7 +383,7 @@
         if (value !== query) applyFilter(value);
       }}
       oninput={(event) => {
-        if (composing || (event instanceof InputEvent && event.isComposing)) return;
+        if (isComposingInput(event, composing)) return;
         applyFilter(event.currentTarget.value);
       }}
     />

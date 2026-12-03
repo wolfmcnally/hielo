@@ -1,0 +1,19 @@
+/* Shared touch-drag grip for hierarchical rearrangeable views (ResourceTable and TreeBody).
+   Visible only where the primary pointer is coarse. */
+.hielo-grip {
+  display: none;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: max(24px, var(--hielo-target-min));
+  min-height: max(24px, var(--hielo-target-min));
+  color: var(--hielo-color-text-secondary);
+  touch-action: none;
+  cursor: grab;
+}
+
+@media (pointer: coarse) {
+  .hielo-grip {
+    display: inline-flex;
+  }
+}

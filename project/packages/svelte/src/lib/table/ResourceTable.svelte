@@ -182,6 +182,7 @@
   import { on } from 'svelte/events';
 
   import '../layout/space-between.css';
+  import '../hierarchy/rearrange.css';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
   import { moveFocus } from '../a11y/focus.js';
@@ -194,7 +195,10 @@
     refreshText,
     retryable,
   } from '../views/state-views.js';
-  import { announceCollection } from '../views/collection-announcements.svelte.js';
+  import {
+    announceCollection,
+    resetScrollOnViewChange,
+  } from '../views/collection-announcements.svelte.js';
   import {
     disabledReason as explainDisabled,
     disabledRefusal,
@@ -215,7 +219,8 @@
   import ExpandToggle from '../hierarchy/ExpandToggle.svelte';
   import { createRearranger } from '../hierarchy/rearranger.svelte.js';
   import MoveDialog from '../tree/MoveDialog.svelte';
-  import { createChildNotices, displayEntries, rootPositions } from '../hierarchy/display.js';
+  import { announceChildLoads } from '../hierarchy/child-notices.svelte.js';
+  import { displayEntries, rootPositions } from '../hierarchy/display.js';
   import type { DisplayEntry } from '../hierarchy/display.js';
   import type { HierarchyPosition } from '@wolfmcnally/hielo-core';
   import type { CollectionRow, RemoteGroupAction } from '../state/collection.svelte.js';
@@ -363,23 +368,13 @@
   }
 
   // Child loads settle once each: announce what arrived, or that it failed.
-  const childNotices = createChildNotices();
-  $effect(() => {
-    if (!hierarchical) {
-      return;
-    }
-    const rows = collection.rows;
-    untrack(() => {
-      for (const notice of childNotices(rows)) {
-        const name = labelOf(notice.row.record as ResourceRecord<T>);
-        if (notice.kind === 'loaded') {
-          announcer.announce(t.states.loadedIn({ ...count(notice.count), name }));
-        } else {
-          announcer.announce(t.states.loadFailedIn({ name }), { assertive: true });
-        }
-      }
-    });
-  });
+  announceChildLoads(
+    collection,
+    announcer,
+    locale,
+    (record) => labelOf(record),
+    () => hierarchical,
+  );
 
   // Columns; drag-transient widths are overlaid only where widths are measured/rendered so
   // resizing does not rebuild topology, sticky observers, or O(cols * rows) body spans.
@@ -1258,19 +1253,7 @@
       ...rearranger.menuItems(rowId),
     ];
   }
-  let revision = untrack(() => collection.viewRevision);
-  $effect(() => {
-    const next = collection.viewRevision;
-    untrack(() => {
-      if (next !== revision && wrapper) {
-        revision = next;
-        wrapper.scrollTop = 0;
-        if (wrapper.getBoundingClientRect().top < 0) {
-          wrapper.scrollIntoView({ block: 'start' });
-        }
-      }
-    });
-  });
+  resetScrollOnViewChange(collection, () => wrapper);
 
   // Inline editing: one current edit in the table, keyed by row and column.
   let currentEdit = $state<string>();
@@ -2336,23 +2319,5 @@
   .hielo-table--rearrange :global(tr[data-drop='refused']) {
     outline: 1px dashed var(--hielo-color-status-error, var(--hielo-color-border));
     outline-offset: -1px;
-  }
-
-  .hielo-grip {
-    display: none;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    min-width: max(24px, var(--hielo-target-min));
-    min-height: max(24px, var(--hielo-target-min));
-    color: var(--hielo-color-text-secondary);
-    touch-action: none;
-    cursor: grab;
-  }
-
-  @media (pointer: coarse) {
-    .hielo-grip {
-      display: inline-flex;
-    }
   }
 </style>

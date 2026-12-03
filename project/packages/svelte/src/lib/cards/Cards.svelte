@@ -81,7 +81,10 @@
   import SelectionControl from '../table/SelectionControl.svelte';
   import TablePreferences from '../table/TablePreferences.svelte';
   import TextFilter from '../table/TextFilter.svelte';
-  import { announceCollection } from '../views/collection-announcements.svelte.js';
+  import {
+    announceCollection,
+    resetScrollOnViewChange,
+  } from '../views/collection-announcements.svelte.js';
   import CollectionEmptyState from '../views/CollectionEmptyState.svelte';
   import { ownPreferences, reportPreferences } from '../views/preferences.svelte.js';
   import { disabledReason, pageSelection, toggleSelection } from '../views/selection.js';
@@ -218,18 +221,7 @@
   let toolbarHeight = $state(0);
   let list = $state<HTMLElement>();
   let footer = $state<HTMLElement>();
-  let revision = untrack(() => collection.viewRevision);
-  $effect(() => {
-    const next = collection.viewRevision;
-    untrack(() => {
-      if (next !== revision && list) {
-        revision = next;
-        if (list.getBoundingClientRect().top < 0) {
-          list.scrollIntoView({ block: 'start' });
-        }
-      }
-    });
-  });
+  resetScrollOnViewChange(collection, () => list, { resetScrollTop: false });
 
   let pageRequested: number | undefined;
   $effect(() => {

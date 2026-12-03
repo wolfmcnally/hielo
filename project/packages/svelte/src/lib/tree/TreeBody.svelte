@@ -165,6 +165,7 @@
   import { flushSync, tick, untrack } from 'svelte';
 
   import '../layout/space-between.css';
+  import '../hierarchy/rearrange.css';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
   import { moveFocus, trackKeyboardInput } from '../a11y/focus.js';
@@ -176,11 +177,13 @@
     disabledRefusal,
     toggleSelection,
   } from '../views/selection.js';
+  import { resetScrollOnViewChange } from '../views/collection-announcements.svelte.js';
   import { emptyStateOf, errorText, refreshText, retryable } from '../views/state-views.js';
   import CollectionEmptyState from '../views/CollectionEmptyState.svelte';
   import { createActionRunner, eligibility } from '../actions/actions.svelte.js';
   import type { ActionEvent } from '../actions/actions.svelte.js';
-  import { createChildNotices, displayEntries, rootPositions } from '../hierarchy/display.js';
+  import { announceChildLoads } from '../hierarchy/child-notices.svelte.js';
+  import { displayEntries, rootPositions } from '../hierarchy/display.js';
   import { MOVE, createRearranger } from '../hierarchy/rearranger.svelte.js';
   import { selectionSources } from '../hierarchy/rearrange.js';
   import type { DisplayEntry } from '../hierarchy/display.js';
@@ -627,20 +630,7 @@
   });
 
   // Child loads settle once each: announce what arrived, or that it failed.
-  const childNotices = createChildNotices();
-  $effect(() => {
-    const rows = collection.rows;
-    untrack(() => {
-      for (const notice of childNotices(rows)) {
-        const name = props.itemLabel(notice.row.record as ResourceRecord<T>);
-        if (notice.kind === 'loaded') {
-          announcer.announce(t.states.loadedIn({ ...count(notice.count), name }));
-        } else {
-          announcer.announce(t.states.loadFailedIn({ name }), { assertive: true });
-        }
-      }
-    });
-  });
+  announceChildLoads(collection, announcer, locale, (record) => props.itemLabel(record));
 
   // Actions. Menu entries are tagged, so a consumer action id never collides with Rename.
   const RENAME = 'rename';
@@ -1267,19 +1257,7 @@
     );
   }
 
-  let revision = untrack(() => collection.viewRevision);
-  $effect(() => {
-    const next = collection.viewRevision;
-    untrack(() => {
-      if (next !== revision && tree) {
-        revision = next;
-        tree.scrollTop = 0;
-        if (tree.getBoundingClientRect().top < 0) {
-          tree.scrollIntoView({ block: 'start' });
-        }
-      }
-    });
-  });
+  resetScrollOnViewChange(collection, () => tree);
 
   // A browser may report dblclick as a MouseEvent, even after two touch contacts.
   let rowPressedByTouch = false;
@@ -2161,25 +2139,6 @@
   .hielo-tree__tree :global([data-drop='refused']) {
     outline: 1px dashed var(--hielo-color-status-error, var(--hielo-color-border));
     outline-offset: -1px;
-  }
-
-  /* The touch grip shows only where the pointer is coarse. */
-  .hielo-grip {
-    display: none;
-    flex: none;
-    align-items: center;
-    justify-content: center;
-    min-width: max(24px, var(--hielo-target-min));
-    min-height: max(24px, var(--hielo-target-min));
-    color: var(--hielo-color-text-secondary);
-    touch-action: none;
-    cursor: grab;
-  }
-
-  @media (pointer: coarse) {
-    .hielo-grip {
-      display: inline-flex;
-    }
   }
 
   .hielo-tree__toolbar {

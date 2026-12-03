@@ -19,6 +19,12 @@
   import { followFormReset } from '../primitives/form-reset.js';
   import ChoiceResultCount from './ChoiceResultCount.svelte';
   import ChoiceStatusView from './ChoiceStatus.svelte';
+  import {
+    focusLeftCombobox,
+    isComposingInput,
+    isImeOrShortcutKey,
+    syncVirtualReveal,
+  } from './combobox.svelte.js';
   import Dropdown from './Dropdown.svelte';
   import Listbox from './Listbox.svelte';
   import { indexOptionValues } from './option-index.js';
@@ -267,14 +273,14 @@
     return index < enteredOffset ? entered : suggestions[index - enteredOffset];
   }
 
-  $effect(() => {
-    if (windowing && open && activeIndex >= 0) {
-      const index = activeIndex;
-      // A changed group heading can move a row without changing its option index.
-      void listed;
-      untrack(() => listbox?.reveal(index));
-      untrack(() => dropdown?.reveal());
-    }
+  syncVirtualReveal({
+    enabled: () => Boolean(windowing),
+    open: () => open,
+    activeIndex: () => activeIndex,
+    entries: () => listed,
+    revealListbox: (index) => listbox?.reveal(index),
+    revealDropdown: () => dropdown?.reveal(),
+    alwaysRevealDropdown: true,
   });
 
   function pick(option: ChoiceOption) {
@@ -301,7 +307,7 @@
   }
 
   function onkeydown(event: KeyboardEvent) {
-    if (composing || event.isComposing || event.keyCode === 229 || event.ctrlKey || event.metaKey) {
+    if (isImeOrShortcutKey(event, composing)) {
       return;
     }
     const key = event.key;
@@ -342,9 +348,7 @@
   }
 
   function onfocusout(event: FocusEvent) {
-    const next = event.relatedTarget as Node | null;
-    const panel = input?.ownerDocument.getElementById(`${id}-panel`);
-    if (open && !panel?.contains(next)) {
+    if (open && focusLeftCombobox(event, input, `${id}-panel`)) {
       open = false;
     }
   }
@@ -393,7 +397,7 @@
       }
     }}
     oninput={(event) => {
-      if (composing || (event instanceof InputEvent && event.isComposing)) return;
+      if (isComposingInput(event, composing)) return;
       openForInput();
     }}
   />
