@@ -70,7 +70,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  import '../layout/layout.css';
+  import './list.css';
 
   import { tick } from 'svelte';
 

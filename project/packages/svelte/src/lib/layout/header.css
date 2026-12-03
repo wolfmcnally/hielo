@@ -1,0 +1,62 @@
+/* Header: the title group and the actions, which wrap beneath it when the row is narrow. */
+.hielo-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--hielo-space-3);
+}
+
+/* A sticky Header covers the content scrolling beneath it, as the Cards sticky toolbar does. Its
+   offset never inherits into a nested Header, and a value that is not a length computes to 0. */
+@property --_hielo-header-sticky-offset {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+.hielo-header--sticky {
+  position: sticky;
+  inset-block-start: var(--_hielo-header-sticky-offset);
+  z-index: 2;
+  background: var(--hielo-color-background);
+  container-name: hielo-header-sticky;
+  container-type: scroll-state;
+}
+
+/* Paint the title smaller while pinned, leaving its flow size and adjacent controls intact. */
+@container hielo-header-sticky scroll-state(stuck: block-start) {
+  :is(
+      .hielo-header--sticky > .hielo-header__title-group,
+      .hielo-header--sticky > .hielo-header__title-group > .hielo-space-between
+    )
+    > .hielo-header__heading {
+    scale: 0.9;
+    transform-origin: left center;
+
+    &:dir(rtl) {
+      transform-origin: right center;
+    }
+  }
+}
+
+.hielo-header__title-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-2);
+  min-inline-size: 0;
+}
+
+.hielo-header__heading {
+  margin: 0;
+}
+
+.hielo-header__description {
+  margin: 0;
+}
+
+.hielo-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--hielo-space-2);
+}

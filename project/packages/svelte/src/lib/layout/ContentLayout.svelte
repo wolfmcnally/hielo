@@ -24,7 +24,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './content-layout.css';
 
   import { join } from './classes.js';
   import { declarationValue } from './css-value.js';

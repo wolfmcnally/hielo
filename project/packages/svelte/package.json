@@ -103,7 +103,7 @@
     "NOTICE"
   ],
   "scripts": {
-    "build": "node ../../scripts/theme.mjs --check && svelte-package -i src/lib -o dist && node ../../scripts/declaration-companions.mjs dist package.json",
+    "build": "node ../../scripts/theme.mjs --check && node ../../scripts/layout-css.mjs --check && svelte-package -i src/lib -o dist && node ../../scripts/declaration-companions.mjs dist package.json",
     "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
   },
   "dependencies": {

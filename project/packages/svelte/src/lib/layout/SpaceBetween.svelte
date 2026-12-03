@@ -19,7 +19,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './space-between.css';
 
   import { spaceBetweenClass } from './classes.js';
 

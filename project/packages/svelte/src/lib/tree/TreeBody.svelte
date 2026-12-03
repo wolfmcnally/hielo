@@ -164,7 +164,7 @@
   import { queriesEqual } from '@wolfmcnally/hielo-core';
   import { flushSync, tick, untrack } from 'svelte';
 
-  import '../layout/layout.css';
+  import '../layout/space-between.css';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
   import { moveFocus, trackKeyboardInput } from '../a11y/focus.js';

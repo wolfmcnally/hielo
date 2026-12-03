@@ -1,0 +1,148 @@
+/* List: the application's items spaced by a step, two by default; plain drops markers and indent. */
+.hielo-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-2);
+  margin: 0;
+}
+
+.hielo-list--plain {
+  padding: 0;
+  list-style: none;
+}
+
+.hielo-list--size-1 {
+  gap: var(--hielo-space-1);
+}
+
+.hielo-list--size-3 {
+  gap: var(--hielo-space-3);
+}
+
+.hielo-list--size-4 {
+  gap: var(--hielo-space-4);
+}
+
+.hielo-list--size-5 {
+  gap: var(--hielo-space-5);
+}
+
+.hielo-list--size-6 {
+  gap: var(--hielo-space-6);
+}
+
+.hielo-list--divided > li + li {
+  border-block-start: 1px solid var(--hielo-color-border-control);
+}
+
+.hielo-list--item-padding-1 > li {
+  padding-block: var(--hielo-space-1);
+}
+
+.hielo-list--item-padding-2 > li {
+  padding-block: var(--hielo-space-2);
+}
+
+.hielo-list--item-padding-3 > li {
+  padding-block: var(--hielo-space-3);
+}
+
+.hielo-list--item-padding-4 > li {
+  padding-block: var(--hielo-space-4);
+}
+
+.hielo-list--item-padding-5 > li {
+  padding-block: var(--hielo-space-5);
+}
+
+.hielo-list--item-padding-6 > li {
+  padding-block: var(--hielo-space-6);
+}
+
+/* A structured item inside its `li`, which stays a list item and keeps its marker: an icon, then
+   content with actions pushed to its end and wrapping beneath it, then secondary content. A
+   region the item leaves empty takes no space. */
+.hielo-list-item {
+  display: flex;
+  align-items: baseline;
+  column-gap: var(--hielo-space-2);
+}
+
+.hielo-list-item__main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.hielo-list-item__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--hielo-space-2);
+}
+
+.hielo-list-item__content {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.hielo-list-item__actions {
+  margin-inline-start: auto;
+}
+
+.hielo-list-item__secondary {
+  color: var(--hielo-color-text-secondary);
+  font-size: var(--hielo-font-size-1);
+}
+
+.hielo-list-item__icon:empty,
+.hielo-list-item__actions:empty,
+.hielo-list-item__secondary:empty {
+  display: none;
+}
+
+.hielo-list-item__reorder {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--hielo-space-1);
+  flex-wrap: wrap;
+  max-inline-size: 100%;
+  margin-inline-start: auto;
+}
+
+.hielo-list-item__grip {
+  display: inline-grid;
+  min-inline-size: var(--hielo-control-height);
+  min-block-size: var(--hielo-control-height);
+  place-items: center;
+  touch-action: none;
+  cursor: grab;
+}
+
+.hielo-list > li[data-list-reorder-key][data-dragging] {
+  background: var(--hielo-color-surface-hover);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='before'] {
+  box-shadow: inset 0 2px 0 var(--hielo-color-focus-ring);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='after'] {
+  box-shadow: inset 0 -2px 0 var(--hielo-color-focus-ring);
+}
+
+.hielo-list > li[data-list-reorder-key][data-drop='refused'] {
+  outline: 1px dashed var(--hielo-color-border);
+  outline-offset: -1px;
+}
+
+@media (forced-colors: active) {
+  .hielo-list > li[data-list-reorder-key][data-drop='before'] {
+    border-block-start: 2px solid Highlight;
+  }
+
+  .hielo-list > li[data-list-reorder-key][data-drop='after'] {
+    border-block-end: 2px solid Highlight;
+  }
+}

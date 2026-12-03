@@ -1,0 +1,43 @@
+/* SpaceBetween: one flex element, spaced by gap between its rendered children, never wrapped. */
+.hielo-space-between {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-4);
+}
+
+.hielo-space-between--horizontal {
+  flex-direction: row;
+  flex-wrap: wrap;
+}
+
+.hielo-space-between--size-1 {
+  gap: var(--hielo-space-1);
+}
+
+.hielo-space-between--size-2 {
+  gap: var(--hielo-space-2);
+}
+
+.hielo-space-between--size-3 {
+  gap: var(--hielo-space-3);
+}
+
+.hielo-space-between--size-5 {
+  gap: var(--hielo-space-5);
+}
+
+.hielo-space-between--size-6 {
+  gap: var(--hielo-space-6);
+}
+
+.hielo-space-between--align-start {
+  align-items: start;
+}
+
+.hielo-space-between--align-center {
+  align-items: center;
+}
+
+.hielo-space-between--align-end {
+  align-items: end;
+}

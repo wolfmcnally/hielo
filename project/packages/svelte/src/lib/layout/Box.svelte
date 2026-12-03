@@ -20,7 +20,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './box.css';
 
   import { boxClass } from './classes.js';
 

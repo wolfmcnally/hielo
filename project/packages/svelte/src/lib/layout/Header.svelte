@@ -41,7 +41,9 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './box.css';
+  import './space-between.css';
+  import './header.css';
 
   import { join, spaceBetweenClass } from './classes.js';
   import { declarationValue } from './css-value.js';

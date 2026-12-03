@@ -22,7 +22,7 @@
 </script>
 
 <script lang="ts">
-  import '../layout/layout.css';
+  import './link.css';
 
   import { useHieloLocale } from '../locale/context.svelte.js';
   import Icon from './Icon.svelte';

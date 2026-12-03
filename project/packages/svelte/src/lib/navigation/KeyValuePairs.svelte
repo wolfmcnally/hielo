@@ -26,7 +26,9 @@
 </script>
 
 <script lang="ts">
-  import '../layout/layout.css';
+  import '../layout/space-between.css';
+  import '../layout/grid.css';
+  import '../layout/column-layout.css';
 
   import CopyToClipboard from '../feedback/CopyToClipboard.svelte';
   import { gridClass, join, spaceBetweenClass } from '../layout/classes.js';

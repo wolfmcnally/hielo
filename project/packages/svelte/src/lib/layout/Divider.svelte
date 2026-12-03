@@ -14,7 +14,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './divider.css';
 
   import { join } from './classes.js';
 

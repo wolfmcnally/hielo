@@ -66,7 +66,8 @@
   import { createAvailableWidth } from '../layout/available-width.svelte.js';
   import { spaceBetweenClass } from '../layout/classes.js';
   import { declarationValue } from '../layout/css-value.js';
-  import '../layout/layout.css';
+  import '../layout/space-between.css';
+  import '../layout/grid.css';
   import { useHieloLocale } from '../locale/context.svelte.js';
   import Button from '../primitives/Button.svelte';
   import ErrorState from '../primitives/ErrorState.svelte';

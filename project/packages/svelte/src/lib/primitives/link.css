@@ -1,0 +1,28 @@
+/* Link: the accent colour, underlined, with the focus ring. */
+.hielo-link {
+  color: var(--hielo-color-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.hielo-link:hover {
+  color: var(--hielo-color-accent-hover);
+}
+
+.hielo-link:focus-visible {
+  outline: var(--hielo-focus-ring-width) solid var(--hielo-color-focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--hielo-radius-1);
+}
+
+.hielo-link--navigation {
+  text-decoration-line: none;
+}
+
+.hielo-link--navigation:is(:hover, :focus-visible, :active) {
+  text-decoration-line: underline;
+}
+
+.hielo-link__external {
+  margin-inline-start: var(--hielo-space-2);
+}

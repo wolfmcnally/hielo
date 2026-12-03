@@ -1,0 +1,218 @@
+/* Container: a padded group of its media, header, body and footer, in source order. */
+.hielo-container {
+  --_hielo-container-inset: var(--hielo-space-5);
+  --_hielo-container-header-offset: 0px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hielo-space-4);
+  min-inline-size: 0;
+  padding: var(--_hielo-container-inset);
+}
+
+.hielo-container--fit-height {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+.hielo-container--fit-height > * {
+  flex: none;
+}
+
+.hielo-container--fit-height > .hielo-container__body {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.hielo-container__region--flush {
+  margin-inline: calc(-1 * var(--_hielo-container-inset));
+}
+
+.hielo-container__region--flush:first-child {
+  margin-block-start: calc(-1 * var(--_hielo-container-inset));
+}
+
+.hielo-container__region--flush:last-child {
+  margin-block-end: calc(-1 * var(--_hielo-container-inset));
+}
+
+/* Side media: a full-bleed column at the inline start, with the other regions in the next one.
+   The empty last track turns the end inset into a column gap, so a percentage width is of the
+   whole container and flush regions reach the media and the end edge. A width that is not a
+   length or percentage computes to 33%; it clamps to 0 at least and, at most, to the width that
+   still leaves both gutters inside the container. The rows come from the
+   component (one per region given); the body row takes any height the media adds. */
+@property --_hielo-container-media-width {
+  syntax: '<length-percentage>';
+  inherits: false;
+  initial-value: 33%;
+}
+
+.hielo-container--media-side {
+  /* Reset on every side root, so a nested one never takes its outer row count. */
+  --_hielo-container-rows: auto minmax(0, 1fr) auto;
+  display: grid;
+  grid-template-columns:
+    min(
+      max(0px, var(--_hielo-container-media-width)),
+      calc(100% - 2 * var(--_hielo-container-inset))
+    )
+    minmax(0, 1fr) 0;
+  grid-template-rows: var(--_hielo-container-rows);
+  column-gap: var(--_hielo-container-inset);
+  padding-inline: 0;
+}
+
+.hielo-container--media-side > * {
+  grid-column: 2;
+}
+
+.hielo-container--media-side > .hielo-container__media {
+  grid-column: 1;
+  grid-row: 1 / -1;
+  min-block-size: 0;
+  margin-block: calc(-1 * var(--_hielo-container-inset));
+  overflow: hidden;
+}
+
+.hielo-container--media-side > .hielo-container__media + .hielo-container__region--flush {
+  margin-block-start: calc(-1 * var(--_hielo-container-inset));
+}
+
+/* Without a body, the auto rows still fill the grid for the media to span. Keep the
+   fixed regions at their own heights and at opposite ends of the container. */
+.hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+  > .hielo-container__header {
+  align-self: start;
+}
+
+.hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+  > .hielo-container__footer {
+  align-self: end;
+}
+
+/* A wrapper opts its direct Container children into stacking based on the space
+   available to the wrapper. The same source order serves both layouts. */
+.hielo-container-query {
+  container: hielo-container / inline-size;
+}
+
+@container hielo-container (inline-size < 32rem) {
+  .hielo-container-query > .hielo-container--media-side {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+    padding-inline: var(--_hielo-container-inset);
+  }
+
+  .hielo-container-query > .hielo-container--media-side > * {
+    grid-column: auto;
+  }
+
+  .hielo-container-query > .hielo-container--media-side > .hielo-container__media {
+    grid-row: auto;
+    margin-block: 0;
+    overflow: visible;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side
+    > .hielo-container__media
+    + .hielo-container__region--flush {
+    margin-block-start: 0;
+  }
+
+  .hielo-container-query > .hielo-container--media-side.hielo-container--fit-height {
+    display: flex;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side.hielo-container--fit-height
+    > .hielo-container__media {
+    flex-shrink: 1;
+    max-block-size: 33%;
+    overflow: hidden;
+  }
+
+  .hielo-container-query
+    > .hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+    > :is(.hielo-container__header, .hielo-container__footer) {
+    align-self: stretch;
+  }
+
+  .hielo-container-query
+    > .hielo-container--fit-height.hielo-container--media-side:not(:has(> .hielo-container__body))
+    > .hielo-container__footer {
+    margin-block-start: auto;
+  }
+}
+
+/* Reserve the offset in normal flow so the pinned header cannot cover the first body
+   control before the user scrolls. Fitted bodies continue to scroll independently.
+   The header reads its Container's offset by ordinary inheritance, and every Container starts
+   at zero, so a nested one never takes its ancestor's. (Declaring the property non-inheriting
+   and passing it down with `inherit` pins a nested header at the ancestor's offset in Safari.) */
+@property --_hielo-container-header-offset {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.hielo-container--sticky-header {
+  padding-block-start: calc(
+    var(--_hielo-container-inset) + max(0px, var(--_hielo-container-header-offset))
+  );
+}
+
+/* Give the sticky item the whole content column as its containing block. A separate
+   header grid row would constrain it to that row. */
+.hielo-container--sticky-header:not(.hielo-container--fit-height, .hielo-container--media-side) {
+  display: flex;
+  flex-direction: column;
+}
+
+.hielo-container--sticky-header.hielo-container--media-side:not(.hielo-container--fit-height) {
+  grid-template-rows: auto;
+}
+
+.hielo-container__sticky-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hielo-space-4);
+  min-inline-size: 0;
+}
+
+.hielo-container__sticky-column > .hielo-container__body {
+  flex: 1;
+}
+
+.hielo-container--sticky-header:not(.hielo-container--fit-height) > .hielo-container__header,
+.hielo-container__sticky-column > .hielo-container__header {
+  position: sticky;
+  inset-block-start: max(0px, var(--_hielo-container-header-offset));
+  z-index: 2;
+  background: var(--hielo-color-background);
+}
+
+@container hielo-container (inline-size < 32rem) {
+  .hielo-container-query
+    > .hielo-container--sticky-header.hielo-container--media-side:not(
+      .hielo-container--fit-height
+    ) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hielo-container-query > .hielo-container--media-side > .hielo-container__sticky-column {
+    display: contents;
+  }
+
+  .hielo-container-query
+    > .hielo-container--media-side
+    > .hielo-container__sticky-column
+    > .hielo-container__region--flush:first-child {
+    margin-block-start: 0;
+  }
+}

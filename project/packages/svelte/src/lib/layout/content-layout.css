@@ -1,0 +1,48 @@
+/* ContentLayout: page regions with optional inline gutters and a shared width. */
+.hielo-content-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--hielo-space-6);
+  min-inline-size: 0;
+}
+
+.hielo-content-layout--inset {
+  box-sizing: border-box;
+  padding-inline: min(var(--hielo-space-4), 5%);
+}
+
+.hielo-content-layout--limited {
+  grid-template-columns: minmax(0, min(100%, var(--_hielo-content-max)));
+  justify-content: center;
+}
+
+.hielo-content-layout--overlap {
+  isolation: isolate;
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__header,
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header {
+  background-color: var(--hielo-color-surface);
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header,
+.hielo-content-layout--overlap > .hielo-content-layout__body {
+  position: relative;
+}
+
+/* Paint the gap after each header and extend the surface behind the start of the body. */
+.hielo-content-layout--overlap > .hielo-content-layout__secondary-header::before,
+.hielo-content-layout--overlap > .hielo-content-layout__body::before {
+  position: absolute;
+  z-index: -1;
+  inset-inline: 0;
+  inset-block-start: calc(-1 * var(--hielo-space-6));
+  block-size: var(--hielo-space-6);
+  background-color: var(--hielo-color-surface);
+  pointer-events: none;
+  content: '';
+}
+
+.hielo-content-layout--overlap > .hielo-content-layout__body::before {
+  block-size: calc(var(--hielo-space-6) + min(100%, var(--hielo-space-3)));
+}

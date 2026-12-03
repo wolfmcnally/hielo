@@ -358,6 +358,7 @@
         "scripts/release.mjs",
         "scripts/declaration-companions.mjs",
         "scripts/api-report.mjs",
+        "scripts/layout-css.mjs",
         ".changeset/**"
       ]
     },

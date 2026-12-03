@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { apiReport } from '../scripts/api-report.mjs';
+import { assembleLayoutCss } from '../scripts/layout-css.mjs';
 import {
   build,
   checkPackage,
@@ -201,13 +202,24 @@ describe('the public API report', () => {
     expect(report).toContain('loadFailedAnnouncement: number;');
   }, 0);
 
-  it('emits layout.css, keeps its import in the composites and exports it', () => {
+  it('emits assembled layout.css for non-Svelte exports while components import only their own CSS', () => {
     const svelteRoot = join(scratch, 'stage', 'svelte');
-    expect(existsSync(join(svelteRoot, 'dist/layout/layout.css'))).toBe(true);
+    const emittedLayout = readFileSync(join(svelteRoot, 'dist/layout/layout.css'), 'utf8');
+    expect(emittedLayout).toBe(assembleLayoutCss());
+    expect(existsSync(join(svelteRoot, 'dist/layout/space-between.css'))).toBe(true);
+    expect(existsSync(join(svelteRoot, 'dist/layout/space-between.d.css.ts'))).toBe(true);
     for (const composite of ['table/ResourceTable.svelte', 'tree/TreeBody.svelte']) {
-      expect(readFileSync(join(svelteRoot, 'dist', composite), 'utf8'), composite).toContain(
-        "import '../layout/layout.css';",
-      );
+      const source = readFileSync(join(svelteRoot, 'dist', composite), 'utf8');
+      expect(source, composite).toContain("import '../layout/space-between.css';");
+      expect(source, composite).not.toContain('layout.css');
+    }
+    for (const [component, stylesheet] of [
+      ['primitives/Link.svelte', './link.css'],
+      ['primitives/Avatar.svelte', './avatar.css'],
+    ]) {
+      const source = readFileSync(join(svelteRoot, 'dist', component), 'utf8');
+      expect(source, component).toContain(`import '${stylesheet}';`);
+      expect(source, component).not.toContain('layout.css');
     }
     const manifest = JSON.parse(readFileSync(join(svelteRoot, 'package.json'), 'utf8'));
     expect(manifest.exports['./layout.css']).toEqual({

@@ -29,7 +29,7 @@
 </script>
 
 <script lang="ts">
-  import '../layout/layout.css';
+  import './avatar.css';
 
   import Icon from './Icon.svelte';
 

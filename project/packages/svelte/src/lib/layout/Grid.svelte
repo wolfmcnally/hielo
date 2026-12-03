@@ -21,7 +21,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './grid.css';
 
   import { gridClass } from './classes.js';
   import { declarationValue } from './css-value.js';

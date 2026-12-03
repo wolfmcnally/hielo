@@ -15,7 +15,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './text-content.css';
 
   import { join } from './classes.js';
 

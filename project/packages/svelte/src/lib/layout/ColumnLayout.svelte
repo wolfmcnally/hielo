@@ -24,6 +24,9 @@
 </script>
 
 <script lang="ts">
+  import './grid.css';
+  import './column-layout.css';
+
   import Grid from './Grid.svelte';
   import { join } from './classes.js';
   import { declarationValue } from './css-value.js';

@@ -181,7 +181,7 @@
   import { tick, untrack } from 'svelte';
   import { on } from 'svelte/events';
 
-  import '../layout/layout.css';
+  import '../layout/space-between.css';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
   import { moveFocus } from '../a11y/focus.js';

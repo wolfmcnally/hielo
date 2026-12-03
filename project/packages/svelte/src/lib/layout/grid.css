@@ -1,0 +1,408 @@
+/* Grid: equal columns of at least a minimum width, as many as fit the Grid's own width. The
+   private minimum and gap reset on every Grid, so an outer Grid's prop never reaches a nested
+   one; the component sets the minimum inline on its own element. */
+.hielo-grid {
+  --_hielo-grid-min: initial;
+  --_hielo-grid-gap: var(--hielo-space-4);
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(min(var(--_hielo-grid-min, var(--hielo-grid-column-min)), 100%), 1fr)
+  );
+  gap: var(--_hielo-grid-gap);
+}
+
+/* Wide content scrolls inside its item instead of widening the track. */
+.hielo-grid > * {
+  min-width: 0;
+}
+
+.hielo-grid--size-1 {
+  --_hielo-grid-gap: var(--hielo-space-1);
+}
+
+.hielo-grid--size-2 {
+  --_hielo-grid-gap: var(--hielo-space-2);
+}
+
+.hielo-grid--size-3 {
+  --_hielo-grid-gap: var(--hielo-space-3);
+}
+
+.hielo-grid--size-5 {
+  --_hielo-grid-gap: var(--hielo-space-5);
+}
+
+.hielo-grid--size-6 {
+  --_hielo-grid-gap: var(--hielo-space-6);
+}
+
+/* No space between columns or rows; after the size rules, so it wins beside one. */
+.hielo-grid--no-gap {
+  --_hielo-grid-gap: 0px;
+}
+
+/* Twelve-column mode: items span 12 columns unless a span class says otherwise. The item
+   classes do nothing anywhere else, and margins and positioning apply only to items that ask
+   for them. An offset item occupies its offset and span together and leaves the offset empty
+   with a margin, so it wraps as a whole. Percentages in an item's margin and inset resolve
+   against the columns it occupies, so one column step is (100% + gap) / (span + offset). The
+   gap is a registered length, so it resolves once on this Grid (a font-relative token with the
+   Grid's font size) and its items inherit that length; a nested Grid goes inside a wrapper that
+   carries the item classes, since its own gap would replace its parent's. The margin and inset are logical, so they follow the item's direction:
+   right to left in a mirrored Grid, and an item that needs its own direction sets it on an
+   element inside. Push and pull together shift by their difference, and move only the drawn
+   box, never the reading or focus order. */
+@property --_hielo-grid-twelve-gap {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.hielo-grid--twelve {
+  --_hielo-grid-twelve-gap: var(--_hielo-grid-gap);
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+}
+
+/* Contain inline size only when a direct child uses responsive spans. Each such Grid is a
+   separate named container, so a nested Grid uses its own width even inside a wider Grid. */
+.hielo-grid--twelve:where(:has(> .hielo-grid-item--responsive)) {
+  container: hielo-grid / inline-size;
+}
+
+.hielo-grid--twelve > * {
+  --_hielo-grid-span: 12;
+  --_hielo-grid-offset: 0;
+  --_hielo-grid-fitted-offset: min(var(--_hielo-grid-offset), calc(12 - var(--_hielo-grid-span)));
+  --_hielo-grid-push: 0;
+  --_hielo-grid-pull: 0;
+  --_hielo-grid-step: calc(
+    (100% + var(--_hielo-grid-twelve-gap)) /
+      (var(--_hielo-grid-span) + var(--_hielo-grid-fitted-offset))
+  );
+  grid-column-end: span calc(var(--_hielo-grid-span) + var(--_hielo-grid-fitted-offset));
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-1 {
+  --_hielo-grid-span: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-2 {
+  --_hielo-grid-span: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-3 {
+  --_hielo-grid-span: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-4 {
+  --_hielo-grid-span: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-5 {
+  --_hielo-grid-span: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-6 {
+  --_hielo-grid-span: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-7 {
+  --_hielo-grid-span: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-8 {
+  --_hielo-grid-span: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-9 {
+  --_hielo-grid-span: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-10 {
+  --_hielo-grid-span: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--span-11 {
+  --_hielo-grid-span: 11;
+}
+
+@container hielo-grid (inline-size >= 32rem) {
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-1 {
+    --_hielo-grid-span: 1;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-2 {
+    --_hielo-grid-span: 2;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-3 {
+    --_hielo-grid-span: 3;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-4 {
+    --_hielo-grid-span: 4;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-5 {
+    --_hielo-grid-span: 5;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-6 {
+    --_hielo-grid-span: 6;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-7 {
+    --_hielo-grid-span: 7;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-8 {
+    --_hielo-grid-span: 8;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-9 {
+    --_hielo-grid-span: 9;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-10 {
+    --_hielo-grid-span: 10;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-11 {
+    --_hielo-grid-span: 11;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-medium-12 {
+    --_hielo-grid-span: 12;
+  }
+}
+
+@container hielo-grid (inline-size >= 48rem) {
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-1 {
+    --_hielo-grid-span: 1;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-2 {
+    --_hielo-grid-span: 2;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-3 {
+    --_hielo-grid-span: 3;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-4 {
+    --_hielo-grid-span: 4;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-5 {
+    --_hielo-grid-span: 5;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-6 {
+    --_hielo-grid-span: 6;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-7 {
+    --_hielo-grid-span: 7;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-8 {
+    --_hielo-grid-span: 8;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-9 {
+    --_hielo-grid-span: 9;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-10 {
+    --_hielo-grid-span: 10;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-11 {
+    --_hielo-grid-span: 11;
+  }
+
+  .hielo-grid--twelve > .hielo-grid-item--span-wide-12 {
+    --_hielo-grid-span: 12;
+  }
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-1 {
+  --_hielo-grid-offset: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-2 {
+  --_hielo-grid-offset: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-3 {
+  --_hielo-grid-offset: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-4 {
+  --_hielo-grid-offset: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-5 {
+  --_hielo-grid-offset: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-6 {
+  --_hielo-grid-offset: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-7 {
+  --_hielo-grid-offset: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-8 {
+  --_hielo-grid-offset: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-9 {
+  --_hielo-grid-offset: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-10 {
+  --_hielo-grid-offset: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--offset-11 {
+  --_hielo-grid-offset: 11;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-1 {
+  --_hielo-grid-push: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-2 {
+  --_hielo-grid-push: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-3 {
+  --_hielo-grid-push: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-4 {
+  --_hielo-grid-push: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-5 {
+  --_hielo-grid-push: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-6 {
+  --_hielo-grid-push: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-7 {
+  --_hielo-grid-push: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-8 {
+  --_hielo-grid-push: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-9 {
+  --_hielo-grid-push: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-10 {
+  --_hielo-grid-push: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--push-11 {
+  --_hielo-grid-push: 11;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-1 {
+  --_hielo-grid-pull: 1;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-2 {
+  --_hielo-grid-pull: 2;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-3 {
+  --_hielo-grid-pull: 3;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-4 {
+  --_hielo-grid-pull: 4;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-5 {
+  --_hielo-grid-pull: 5;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-6 {
+  --_hielo-grid-pull: 6;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-7 {
+  --_hielo-grid-pull: 7;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-8 {
+  --_hielo-grid-pull: 8;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-9 {
+  --_hielo-grid-pull: 9;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-10 {
+  --_hielo-grid-pull: 10;
+}
+
+.hielo-grid--twelve > .hielo-grid-item--pull-11 {
+  --_hielo-grid-pull: 11;
+}
+
+.hielo-grid--twelve
+  > :is(
+    .hielo-grid-item--offset-1,
+    .hielo-grid-item--offset-2,
+    .hielo-grid-item--offset-3,
+    .hielo-grid-item--offset-4,
+    .hielo-grid-item--offset-5,
+    .hielo-grid-item--offset-6,
+    .hielo-grid-item--offset-7,
+    .hielo-grid-item--offset-8,
+    .hielo-grid-item--offset-9,
+    .hielo-grid-item--offset-10,
+    .hielo-grid-item--offset-11
+  ) {
+  margin-inline-start: calc(var(--_hielo-grid-fitted-offset) * var(--_hielo-grid-step));
+}
+
+.hielo-grid--twelve
+  > :is(
+    .hielo-grid-item--push-1,
+    .hielo-grid-item--push-2,
+    .hielo-grid-item--push-3,
+    .hielo-grid-item--push-4,
+    .hielo-grid-item--push-5,
+    .hielo-grid-item--push-6,
+    .hielo-grid-item--push-7,
+    .hielo-grid-item--push-8,
+    .hielo-grid-item--push-9,
+    .hielo-grid-item--push-10,
+    .hielo-grid-item--push-11,
+    .hielo-grid-item--pull-1,
+    .hielo-grid-item--pull-2,
+    .hielo-grid-item--pull-3,
+    .hielo-grid-item--pull-4,
+    .hielo-grid-item--pull-5,
+    .hielo-grid-item--pull-6,
+    .hielo-grid-item--pull-7,
+    .hielo-grid-item--pull-8,
+    .hielo-grid-item--pull-9,
+    .hielo-grid-item--pull-10,
+    .hielo-grid-item--pull-11
+  ) {
+  position: relative;
+  inset-inline-start: calc(
+    (var(--_hielo-grid-push) - var(--_hielo-grid-pull)) * var(--_hielo-grid-step)
+  );
+}

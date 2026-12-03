@@ -31,7 +31,7 @@
 </script>
 
 <script lang="ts">
-  import './layout.css';
+  import './container.css';
 
   import { tick } from 'svelte';
 

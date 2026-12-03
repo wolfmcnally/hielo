@@ -1,0 +1,59 @@
+/* ColumnLayout: a Grid that shows at most N columns, two by default. Its minimum is the wider of
+   the column token and the width at which exactly N tracks and their gaps fill the region, so
+   auto-fit never fits more than N; below the token, it reflows as Grid does. Every ColumnLayout
+   declares its own count, so a nested one never inherits an outer count, and a nested plain Grid
+   resets the minimum. The pixel under the exact track width keeps N tracks fitting despite
+   rounding; the tracks still stretch to fill the region. These rules follow Grid's so they
+   override its reset. */
+.hielo-column-layout {
+  --_hielo-column-layout-count: 2;
+  --_hielo-column-layout-gap: var(--hielo-space-4);
+  --_hielo-column-layout-min: initial;
+  --_hielo-grid-min: max(
+    var(--_hielo-column-layout-min, var(--hielo-grid-column-min)),
+    calc(
+      (100% - (var(--_hielo-column-layout-count) - 1) * var(--_hielo-column-layout-gap)) /
+        var(--_hielo-column-layout-count) - 1px
+    )
+  );
+}
+
+.hielo-column-layout--no-gap {
+  --_hielo-column-layout-gap: 0px;
+  gap: var(--_hielo-column-layout-gap);
+}
+
+.hielo-column-layout--columns-1 {
+  --_hielo-column-layout-count: 1;
+}
+
+.hielo-column-layout--columns-3 {
+  --_hielo-column-layout-count: 3;
+}
+
+.hielo-column-layout--columns-4 {
+  --_hielo-column-layout-count: 4;
+}
+
+@supports (column-rule-visibility-items: between) and (column-rule-break: intersection) {
+  .hielo-column-layout--dividers {
+    column-rule: 1px solid var(--hielo-color-border-control);
+    column-rule-break: intersection;
+    column-rule-visibility-items: between;
+  }
+}
+
+@supports not ((column-rule-visibility-items: between) and (column-rule-break: intersection)) {
+  .hielo-column-layout--dividers:has(> .hielo-column-layout__divider) {
+    position: relative;
+  }
+
+  .hielo-column-layout--dividers > .hielo-column-layout__divider {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_hielo-column-layout-gap) / -2);
+    inline-size: 0;
+    border-inline-start: 1px solid var(--hielo-color-border-control);
+    pointer-events: none;
+  }
+}
