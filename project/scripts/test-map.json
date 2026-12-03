@@ -223,7 +223,7 @@
       "helpers": ["openTable"]
     },
     "apps/playground/e2e/table-filter-page.spec.ts": {
-      "goto": ["/#/table/composed", "/?custom-results#/table/remote"],
+      "goto": ["/#/table/composed", "/?custom-results#/table/remote", "/?hide-search#/table"],
       "helpers": ["openTable"]
     },
     "apps/playground/e2e/table-grid.spec.ts": {

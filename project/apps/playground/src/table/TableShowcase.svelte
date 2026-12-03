@@ -50,6 +50,8 @@
   const activationDemo =
     kind === 'local' ? new URLSearchParams(location.search).get('row-activation') : null;
   const activationOnly = activationDemo === 'only';
+  const hideTextSearch =
+    kind === 'local' && new URLSearchParams(location.search).has('hide-search');
   const showWrapLines = kind === 'local' && new URLSearchParams(location.search).has('wrap-lines');
   const emptyStore = kind === 'remote' && new URLSearchParams(location.search).has('empty-store');
   const showStickyColumns =
@@ -634,6 +636,10 @@
     {columns}
     columnGroups={sticky ? columnGroups : undefined}
     {filters}
+    showTextSearch={hideTextSearch ? false : undefined}
+    query={hideTextSearch
+      ? { initial: { text: 'report', page: { kind: 'offset', index: 1, size: 10 } } }
+      : undefined}
     actions={activationOnly ? undefined : actions}
     {onAction}
     rowActivation={activationDemo === null ? undefined : rowActivation}

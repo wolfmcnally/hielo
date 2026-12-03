@@ -17,3 +17,9 @@ Give MoveDialog an optional initial destination. It can follow a known path thro
 Allow Cards to hide its stock text search and preferences controls independently. Both remain visible by default.
 
 Let DateRangePicker accept one-sided or same-minute absolute ranges with `allowOpenEndedAbsoluteRange`. Endpoints stay in wall-clock time, and the default validation stays strict.
+
+## resource-table-search-visibility
+
+Packages: @wolfmcnally/hielo (minor).
+
+Allow applications to hide the ResourceTable toolbar's text search with `showTextSearch={false}`.

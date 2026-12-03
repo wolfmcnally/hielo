@@ -3415,6 +3415,7 @@ interface CommonProps<T> {
     actions?: readonly ResourceAction<T>[] | undefined;
     onAction?: ActionHandler<T> | undefined;
     filters?: readonly FilterProperty[] | undefined;
+    showTextSearch?: boolean | undefined;
     groupCreation?: boolean | undefined;
     preferences?: Owned<CollectionPreferences | undefined> | undefined;
     onPreferencesChange?: ((preferences: CollectionPreferences) => void) | undefined;

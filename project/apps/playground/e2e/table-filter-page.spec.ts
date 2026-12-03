@@ -11,6 +11,35 @@ test('local search filters at once and shows its match count', async ({ page }) 
   expect((await rowNames(page)).every((name) => name.startsWith('invoice'))).toBe(true);
 });
 
+test('ResourceTable can hide built-in text search while keeping the collection controls', async ({
+  page,
+}) => {
+  await openTable(page);
+  await expect(search(page)).toBeVisible();
+
+  await page.goto('/?hide-search#/table');
+  await expect(page.getByRole('rowheader', { name: 'report-001.csv' })).toBeVisible();
+  await expect(search(page)).toHaveCount(0);
+  expect((await rowNames(page)).every((name) => name.startsWith('report'))).toBe(true);
+  await expect(filterInput(page, 'Filter Objects')).toBeVisible();
+
+  const all = page.getByRole('checkbox', { name: 'Select all on this page' });
+  await all.check();
+  await expect(page.getByRole('checkbox', { name: 'Select report-001.csv' })).toBeChecked();
+  await page.getByRole('button', { name: 'Preferences' }).click();
+  const preferences = page.getByRole('dialog', { name: 'Preferences' });
+  await expect(preferences).toBeVisible();
+  await preferences.press('Escape');
+  await expect(preferences).toBeHidden();
+
+  const secondPage = pages(page).getByRole('button', { name: 'Page 2', exact: true });
+  await secondPage.click();
+  await expect(secondPage).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('rowheader', { name: 'report-001.csv' })).toHaveCount(0);
+  await addFilter(page, 'Size in bytes < 1000');
+  await expect.poll(() => rowNames(page)).toEqual(['report-001.csv']);
+});
+
 test('tokens add, remove and clear, and a size token compares numbers', async ({ page }) => {
   await openTable(page);
   await addFilter(page, 'Size in bytes < 1000');

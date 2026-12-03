@@ -49,6 +49,7 @@ In a native table, Tab reaches the button. In a grid or treegrid, move to the ac
 | `columns` | `TableColumn<T>[]` | required | See [Columns](columns.md). |
 | `actions`, `onAction` | | none | See [Actions](actions.md). |
 | `filters` | `FilterProperty[]` | none | Properties for structured filters; see [Filtering](filtering.md). |
+| `showTextSearch` | boolean | true | Set to `false` to hide the built-in text search. Structured filters and application-supplied search queries still work. |
 | `preferences`, `onPreferencesChange` | | none | See [Preferences and Resizing](preferences.md). |
 | `pageSizes` | `number[]` | `[10, 20, 50]` | Page sizes offered in preferences. |
 | `showWrapLines` | boolean | false | Offers Wrap lines in the built-in preferences dialog. |
@@ -105,6 +106,10 @@ Excerpts of the playground showcase, checked against it by the test suite:
   {columns}
   columnGroups={sticky ? columnGroups : undefined}
   {filters}
+  showTextSearch={hideTextSearch ? false : undefined}
+  query={hideTextSearch
+    ? { initial: { text: 'report', page: { kind: 'offset', index: 1, size: 10 } } }
+    : undefined}
   actions={activationOnly ? undefined : actions}
   {onAction}
   rowActivation={activationDemo === null ? undefined : rowActivation}

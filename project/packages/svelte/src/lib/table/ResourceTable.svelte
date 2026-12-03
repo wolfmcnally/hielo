@@ -60,6 +60,8 @@
     actions?: readonly ResourceAction<T>[] | undefined;
     onAction?: ActionHandler<T> | undefined;
     filters?: readonly FilterProperty[] | undefined;
+    /** Shows the built-in text search when supported. Defaults to true. */
+    showTextSearch?: boolean | undefined;
     /** Offers Create filter group, which wraps a span of filter comparisons in a new group. */
     groupCreation?: boolean | undefined;
     preferences?: Owned<CollectionPreferences | undefined> | undefined;
@@ -1277,7 +1279,7 @@
   style:--_hielo-table-min-width={fixedMinWidth}
 >
   <div class="hielo-table__toolbar {rowClass}">
-    {#if capabilities.textSearch}
+    {#if props.showTextSearch !== false && capabilities.textSearch}
       <TextFilter
         {collection}
         label={t.table.search({ label: props.label })}
