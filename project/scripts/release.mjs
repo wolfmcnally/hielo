@@ -36,7 +36,7 @@ import { apiReport } from './api-report.mjs';
 import { addCompanions } from './declaration-companions.mjs';
 
 export const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-export const DEFAULT_VERSION = '0.3.0';
+export const DEFAULT_VERSION = '0.4.0';
 // Semantic Versioning 2.0.0 (semver.org's recommended expression).
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;
@@ -82,6 +82,7 @@ export function files(directory) {
 /** Builds both packages into `stage/<core|svelte>` at `version`, ready to pack. */
 export function stage(version, into) {
   run(process.execPath, [join(PROJECT, 'scripts/theme.mjs'), '--check'], PROJECT);
+  run(process.execPath, [join(PROJECT, 'scripts/layout-css.mjs'), '--check'], PROJECT);
   for (const { directory } of PACKAGES) {
     const target = join(into, directory.slice('packages/'.length));
     const manifest = JSON.parse(readFileSync(join(PROJECT, directory, 'package.json'), 'utf8'));

@@ -1,9 +1,0 @@
----
-'@wolfmcnally/hielo': minor
----
-
-Give MoveDialog an optional initial destination. It can follow a known path through a lazy source, including paged children, and waits for confirmation before moving. Existing destination validation still applies.
-
-Allow Cards to hide its stock text search and preferences controls independently. Both remain visible by default.
-
-Let DateRangePicker accept one-sided or same-minute absolute ranges with `allowOpenEndedAbsoluteRange`. Endpoints stay in wall-clock time, and the default validation stays strict.

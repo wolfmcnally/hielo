@@ -1,6 +1,6 @@
 # Release Notes
 
-Draft notes for 0.3.0, generated from the unreleased changesets by `./bin/pnpm run release:docs`. The changelog itself is written by changesets when the operator releases.
+Draft notes for 0.4.0, generated from the unreleased changesets by `./bin/pnpm run release:docs`. The changelog itself is written by changesets when the operator releases.
 
 ## checkable-resource-tree
 
@@ -8,15 +8,13 @@ Packages: @wolfmcnally/hielo (minor).
 
 Add opt-in leaf checking for fully supplied local ResourceTree hierarchies, with mixed branch states and cascades that include collapsed or filtered-out leaves.
 
-## collection-controls
+## core-and-layout-improvements
 
-Packages: @wolfmcnally/hielo (minor).
+Packages: @wolfmcnally/hielo-core (minor), @wolfmcnally/hielo (patch).
 
-Give MoveDialog an optional initial destination. It can follow a known path through a lazy source, including paged children, and waits for confirmation before moving. Existing destination validation still applies.
+Add `createMoveIndex`, `MoveIndex`, and `Typeahead.matchAt` to `@wolfmcnally/hielo-core`, fix `validatePlacement` slice bounds and `groupActionRequest` error handling, and optimize sorting, hierarchy projection, and move validation.
 
-Allow Cards to hide its stock text search and preferences controls independently. Both remain visible by default.
-
-Let DateRangePicker accept one-sided or same-minute absolute ranges with `allowOpenEndedAbsoluteRange`. Endpoints stay in wall-clock time, and the default validation stays strict.
+Split layout styles into per-component stylesheets while preserving `@wolfmcnally/hielo/layout.css`, reset scroll position on view changes in `ResourceTree` and `Cards`, and tighten focus and drag cleanup across components.
 
 ## resource-table-search-visibility
 

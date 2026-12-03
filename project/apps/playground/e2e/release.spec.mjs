@@ -635,7 +635,7 @@ test("the manual's generated chapters match the tarballs and the changesets", ()
   }
 
   const colorReferences =
-    /^dist\/primitives\/(menu\.d\.ts|MenuCore\.(svelte(\.d\.ts)?|d\.svelte\.ts))$/;
+    /^dist\/primitives\/((menu|swatch)\.d\.ts|MenuCore\.(svelte(\.d\.ts)?|d\.svelte\.ts))$/;
   const istringReferences =
     /^dist\/(locale\/authored-text\.(js|d\.ts)|primitives\/(Tooltip|TruncatedText)\.(svelte(\.d\.ts)?|d\.svelte\.ts))$/;
   // A package holds no archive or source map, and imports Agua only where its public types and
