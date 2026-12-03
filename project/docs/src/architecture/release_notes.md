@@ -2,6 +2,12 @@
 
 Draft notes for 0.3.0, generated from the unreleased changesets by `./bin/pnpm run release:docs`. The changelog itself is written by changesets when the operator releases.
 
+## checkable-resource-tree
+
+Packages: @wolfmcnally/hielo (minor).
+
+Add opt-in leaf checking for fully supplied local ResourceTree hierarchies, with mixed branch states and cascades that include collapsed or filtered-out leaves.
+
 ## collection-controls
 
 Packages: @wolfmcnally/hielo (minor).

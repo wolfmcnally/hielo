@@ -108,6 +108,16 @@
     onExpansionChange?: ((expanded: ReadonlySet<ResourceId>) => void) | undefined;
   }
 
+  type SelectionOptions = 'selection' | 'selected' | 'onSelectionChange';
+
+  /** Application-owned checked leaf IDs for a fully supplied local hierarchy. */
+  interface TreeChecks {
+    /** The current checked leaves. Disabled leaves, branches and unknown IDs are ignored. */
+    checked: ReadonlySet<ResourceId>;
+    /** Receives the complete proposed set of enabled checked leaves after a toggle. */
+    onChange: (checked: ReadonlySet<ResourceId>) => void;
+  }
+
   /** The built-in Move… asks the wrapper to show the Move dialog for these resources. */
   export interface MoveRequest<T> {
     readonly ids: readonly ResourceId[];
@@ -121,6 +131,7 @@
     (
       | ({
           collection: ResourceCollection<T>;
+          checkable?: undefined;
           records?: undefined;
           source?: undefined;
           access?: undefined;
@@ -133,9 +144,14 @@
           sortColumns?: Readonly<Record<string, SortColumn<T>>> | undefined;
           collection?: undefined;
           source?: undefined;
-        } & ControllerOptions)
+        } & Omit<ControllerOptions, SelectionOptions> &
+          (
+            | ({ checkable?: undefined } & Pick<ControllerOptions, SelectionOptions>)
+            | ({ checkable: TreeChecks } & { [K in SelectionOptions]?: undefined })
+          ))
       | ({
           source: ResourceSource<T>;
+          checkable?: undefined;
           collection?: undefined;
           records?: undefined;
           access?: undefined;
@@ -178,6 +194,7 @@
   import StatusIndicator from '../primitives/StatusIndicator.svelte';
   import { createResourceCollection } from '../state/collection.svelte.js';
   import { createRowWindow } from '../virtual/row-window.svelte.js';
+  import { indexTreeChecks, treeChecks } from './tree-checks.js';
   import { createTreeNavigation } from './tree-navigation.js';
   import type { TreeModel } from './tree-navigation.js';
   import '../primitives/visually-hidden.css';
@@ -243,7 +260,19 @@
   }
   $effect(() => collection.connect());
 
-  const mode = $derived(collection.policy.mode);
+  const checkable = $derived(props.checkable);
+  const checking = $derived(checkable !== undefined);
+  const checkIndex = $derived(
+    checking
+      ? indexTreeChecks(records, (record) => props.itemDisabledReason?.(record) === undefined)
+      : undefined,
+  );
+  const checks = $derived(
+    checkable === undefined || checkIndex === undefined
+      ? undefined
+      : treeChecks(checkIndex, checkable.checked),
+  );
+  const mode = $derived(checking ? 'none' : collection.policy.mode);
   const selectable = $derived(mode !== 'none');
   const displayed = $derived(
     displayEntries(collection.rows, collection.kind, rootPositions(collection)),
@@ -455,7 +484,7 @@
   };
 
   // The tab stop: the item last focused, or after re-rendering the item at its place; at first
-  // the first selected visible item, else the first item.
+  // the first selected or checked visible item, else the first item.
   let activeKey = $state<string | undefined>();
   let lastIndex = 0;
   const tabKey = $derived.by(() => {
@@ -465,7 +494,10 @@
     if (activeKey === undefined) {
       const selected = entries.find(
         (entry) =>
-          entry.kind === 'resource' && collection.selection.selected.has(entry.row.record.id),
+          entry.kind === 'resource' &&
+          (checks === undefined
+            ? collection.selection.selected.has(entry.row.record.id)
+            : checks.state(entry.row.record.id) === true),
       );
       if (selected !== undefined) {
         return selected.key;
@@ -561,8 +593,13 @@
   const currentRow = (rowId: ResourceId) =>
     collection.rows.find((candidate) => candidate.record.id === rowId);
 
-  // Selection, as Space and Shift+Space do.
+  // Checking and ordinary selection share the row's pointer and Space entry points.
   function selectItem(rowId: ResourceId, range: boolean) {
+    if (checkable !== undefined) {
+      const next = checks?.toggle(rowId);
+      if (next !== undefined) checkable.onChange(next);
+      return;
+    }
     if (!selectable || refusal(currentRow(rowId)) !== undefined) {
       return;
     }
@@ -1401,7 +1438,7 @@
         break;
       case 'select':
       case 'range':
-        if (record !== undefined) {
+        if (record !== undefined && (!checking || command.kind === 'select')) {
           selectItem(record.id, command.kind === 'range');
         }
         break;
@@ -1577,7 +1614,8 @@
       {@const record = row.record}
       {@const name = props.itemLabel(record)}
       {@const reason = disabledReason(record.id)}
-      {@const isSelected = collection.selection.selected.has(record.id)}
+      {@const isSelected = !checking && collection.selection.selected.has(record.id)}
+      {@const isChecked = checks?.state(record.id)}
       {@const edit = editing?.kind === 'rename' && editing.id === record.id ? editing : undefined}
       {@const held = holdsDraft(record.id)}
       {@const open = row.expanded || held}
@@ -1610,6 +1648,7 @@
           aria-setsize={entry.position.setSize}
           aria-expanded={row.expandable || held ? open : undefined}
           aria-selected={selectable ? isSelected : undefined}
+          aria-checked={isChecked}
           aria-owns={hasVisibleChildren ? `${id}-group-${n}` : undefined}
           data-item-key={record.id}
           data-stale={row.stale ? '' : undefined}
@@ -1670,6 +1709,9 @@
               else collection.expand(record.id);
             }}
           />
+          {#if checking}
+            <span class="hielo-tree__check" data-checked={isChecked} aria-hidden="true"></span>
+          {/if}
           {#if edit !== undefined}
             <span class="hielo-visually-hidden" id="{id}-label-{n}">{name}</span>
             {@render nameField(edit, t.tree.renameItem({ name }))}
@@ -1881,7 +1923,7 @@
       class="hielo-tree__tree"
       role="tree"
       aria-label={props.label}
-      aria-multiselectable={mode === 'multiple' ? 'true' : undefined}
+      aria-multiselectable={checking || mode === 'multiple' ? 'true' : undefined}
       aria-busy={status === 'loading' ? 'true' : undefined}
       onfocusin={onFocusin}
       onfocusout={onFocusout}
@@ -1993,6 +2035,36 @@
 
   .hielo-tree__item[data-stale] {
     opacity: 0.55;
+  }
+
+  .hielo-tree__check {
+    display: grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 1px solid var(--hielo-color-border-control);
+    border-radius: 3px;
+  }
+
+  .hielo-tree__check:not([data-checked]) {
+    visibility: hidden;
+  }
+
+  .hielo-tree__check[data-checked='true']::before {
+    content: '';
+    inline-size: 0.55rem;
+    block-size: 0.3rem;
+    border: solid currentColor;
+    border-width: 0 0 2px 2px;
+    transform: translateY(-1px) rotate(-45deg);
+  }
+
+  .hielo-tree__check[data-checked='mixed']::before {
+    content: '';
+    inline-size: 0.55rem;
+    border-block-start: 2px solid currentColor;
   }
 
   .hielo-tree__label {

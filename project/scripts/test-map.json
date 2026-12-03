@@ -302,7 +302,13 @@
       ]
     },
     "apps/playground/e2e/tree.spec.ts": {
-      "goto": ["/#/locale", "/?fail#/locale", "/?hold#/locale", "/?nocounts#/locale"],
+      "goto": [
+        "/#/files/checks",
+        "/#/locale",
+        "/?fail#/locale",
+        "/?hold#/locale",
+        "/?nocounts#/locale"
+      ],
       "helpers": ["openFileBrowser"]
     },
     "apps/playground/e2e/treegrid.spec.ts": {

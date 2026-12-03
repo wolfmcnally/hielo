@@ -22,6 +22,7 @@
   import FileBrowser from './files/FileBrowser.svelte';
   import TreeInlineExample from './files/TreeInlineExample.svelte';
   import TreeSelectionExample from './files/TreeSelectionExample.svelte';
+  import TreeChecksExample from './files/TreeChecksExample.svelte';
   import TreeCreateExample from './files/TreeCreateExample.svelte';
   import ScalePage from './scale/ScalePage.svelte';
   import CustomObjects from './table/CustomObjects.svelte';
@@ -98,6 +99,8 @@
       <TreeInlineExample />
     {:else if hash === '#/files/selection'}
       <TreeSelectionExample />
+    {:else if hash === '#/files/checks'}
+      <TreeChecksExample />
     {:else if hash === '#/files/create'}
       <TreeCreateExample />
     {:else if hash === '#/files' || hash === '#/files/remote'}

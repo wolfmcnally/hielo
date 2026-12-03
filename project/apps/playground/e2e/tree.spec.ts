@@ -7,6 +7,70 @@ const item = (page: import('@playwright/test').Page, name: string) =>
     .getByRole('tree', { name: 'Local directory' })
     .locator(`[role="treeitem"][data-label="${name}"]`);
 
+test('checkable ResourceTree cascades through filtered and collapsed branches', async ({
+  page,
+}) => {
+  await page.goto('/#/files/checks');
+  const tree = page.getByRole('tree', { name: 'Documents to include' });
+  const reports = tree.getByRole('treeitem', { name: 'Reports', exact: true });
+  const weekly = tree.getByRole('treeitem', { name: 'Weekly', exact: true });
+  const archive = tree.getByRole('treeitem', { name: 'Archive', exact: true });
+  const annual = tree.getByRole('treeitem', { name: 'Annual', exact: true });
+  const draft = tree.getByRole('treeitem', { name: 'Draft Approval required', exact: true });
+  const guide = tree.getByRole('treeitem', { name: 'Guide', exact: true });
+  const search = page.getByRole('searchbox', { name: 'Search documents' });
+  const checked = page.getByText(/^Checked IDs:/);
+
+  await expect(tree).toHaveAttribute('aria-multiselectable', 'true');
+  await expect(tree.locator('[aria-selected]')).toHaveCount(0);
+  await expect(tree.getByRole('checkbox')).toHaveCount(0);
+  await expect(reports).toHaveAttribute('aria-checked', 'mixed');
+  await expect(reports).toMatchAriaSnapshot('- treeitem "Reports" [checked=mixed]');
+  await expect(reports).toHaveAttribute('aria-expanded', 'false');
+  await expect(checked).toHaveText('Checked IDs: guide, weekly');
+  await search.focus();
+  await page.keyboard.press('Tab');
+  await expect(guide).toBeFocused();
+
+  await search.fill('Weekly');
+  await expect(weekly).toBeVisible();
+  await expect(annual).toHaveCount(0);
+  await expect(guide).toHaveCount(0);
+  await expect(reports).toHaveAttribute('aria-checked', 'mixed');
+  await expect(checked).toHaveText('Checked IDs: guide, weekly');
+  await reports.focus();
+  await page.keyboard.press('Space');
+  await expect(reports).toBeFocused();
+  await expect(reports).toHaveAttribute('aria-checked', 'true');
+  await expect(checked).toHaveText('Checked IDs: annual, guide, weekly');
+
+  await search.clear();
+  await expect(reports).toHaveAttribute('aria-expanded', 'false');
+  await reports.locator('.hielo-expand').click();
+  await expect(reports).toBeFocused();
+  await expect(checked).toHaveText('Checked IDs: annual, guide, weekly');
+  await page.keyboard.press('ArrowRight');
+  await expect(weekly).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(archive).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(annual).toBeVisible();
+  await expect(annual).toHaveAttribute('aria-checked', 'true');
+  await expect(draft).not.toHaveAttribute('aria-checked');
+  await draft.focus();
+  await page.keyboard.press('Space');
+  await expect(checked).toHaveText('Checked IDs: annual, guide, weekly');
+
+  await reports.focus();
+  await page.keyboard.press('ArrowLeft');
+  await expect(annual).toHaveCount(0);
+  await reports.locator('[data-checked="true"]').click();
+  await expect(reports).toBeFocused();
+  await expect(reports).toHaveAttribute('aria-checked', 'false');
+  await expect(checked).toHaveText('Checked IDs: guide');
+  await expect(tree.locator('[role="treeitem"][tabindex="0"]')).toHaveCount(1);
+});
+
 test.describe('ResourceTree keyboard', () => {
   test.beforeEach(async ({ page }) => {
     await openFileBrowser(page);

@@ -1087,6 +1087,7 @@ type ResourceTree<T> = InstanceType<typeof ResourceTree<T>>;
 // ResourceTreeProps: type (type-only export)
 export type ResourceTreeProps<T> = CommonProps<T> & (({
     collection: ResourceCollection<T>;
+    checkable?: undefined;
     records?: undefined;
     source?: undefined;
     access?: undefined;
@@ -1099,8 +1100,15 @@ export type ResourceTreeProps<T> = CommonProps<T> & (({
     sortColumns?: Readonly<Record<string, SortColumn<T>>> | undefined;
     collection?: undefined;
     source?: undefined;
-} & ControllerOptions) | ({
+} & Omit<ControllerOptions, SelectionOptions> & (({
+    checkable?: undefined;
+} & Pick<ControllerOptions, SelectionOptions>) | ({
+    checkable: TreeChecks;
+} & {
+    [K in SelectionOptions]?: undefined;
+}))) | ({
     source: ResourceSource<T>;
+    checkable?: undefined;
     collection?: undefined;
     records?: undefined;
     access?: undefined;
@@ -3815,6 +3823,15 @@ interface ControllerOptions {
     onQueryChange?: ((query: CollectionQuery) => void) | undefined;
     onSelectionChange?: ((selection: SelectionState) => void) | undefined;
     onExpansionChange?: ((expanded: ReadonlySet<ResourceId>) => void) | undefined;
+}
+
+// @wolfmcnally/hielo/dist/tree/TreeBody.d.svelte.ts#SelectionOptions
+type SelectionOptions = 'selection' | 'selected' | 'onSelectionChange';
+
+// @wolfmcnally/hielo/dist/tree/TreeBody.d.svelte.ts#TreeChecks
+interface TreeChecks {
+    checked: ReadonlySet<ResourceId>;
+    onChange: (checked: ReadonlySet<ResourceId>) => void;
 }
 
 // @wolfmcnally/hielo/dist/views/collection-announcements.svelte.d.ts#ResultAnnouncement

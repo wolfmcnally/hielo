@@ -137,6 +137,14 @@ The selection menu acts on the selection as it was when the menu opened. If the 
 
 `submit` runs the application's own command and resolves with the new resource's id, which the application owns along with any Undo. **Publish the new record before `submit` resolves** (add the local record, or refresh the remote listing): the tree then replaces the draft with the item, and focus moves to it if focus was still in the draft. A parent that had no children opens for its first one. If no shown item has that id, the draft ends instead. A rejection keeps the field editable with its message, for another try. Escape cancels and returns to the parent, the tree, or, in a tree with no other item, the control that started the create; moving focus elsewhere cancels and leaves focus where it went. The draft also ends, without cancelling the command, when its place goes: its parent is collapsed or removed (a parent that had no children keeps the draft until its branch first opens), the query or page changes, or the top level is replaced by loading, a failure or another page. While a draft or a rename is open, its field is the tree's one tab stop.
 
+## Checking a local hierarchy
+
+For a tree whose complete hierarchy is supplied as `records`, pass `checkable={{ checked, onChange }}`. Both the checked set and changes proposed by `onChange` contain leaf IDs. The application owns the set and can accept a proposal by replacing it. Checking takes the place of ordinary row selection and its selection menu. The tree keeps its normal arrow keys, typeahead and one tab stop. Space or clicking the row toggles its check. The disclosure only expands or collapses a branch.
+
+Checking an unchecked or mixed branch checks all its enabled descendant leaves. Checking a fully checked branch clears them. A branch is mixed when some but fewer than all of those leaves are checked. Search, collapse and virtualization affect what is shown, while the cascade always uses the complete supplied records. Disabled items and empty branches have no check control. An enabled ancestor includes enabled leaves below a disabled intermediate branch. An item marked `hasChildren: true` with no supplied children counts as an empty branch. Invalid checked IDs, including branch IDs and disabled leaves, are ignored and omitted from the next proposed set. Use a complete, valid local hierarchy. Remote sources and consumer-owned collection controllers do not support check mode.
+
+In the playground, open `#/files/checks`. Reports starts mixed. Search for Weekly, then press Space on Reports to check both Weekly and the hidden Annual leaf. Clear the search and expand Reports and Archive to inspect both checked leaves and the unavailable Draft.
+
 ## Moving
 
 With `rearrange`, the tree moves resources by dragging and offers a built-in Move… (and, with `reorder`, Move up and Move down) in each item's actions; see [Rearranging](rearranging.md). The built-in Move… opens `MoveDialog` for you.
@@ -158,7 +166,7 @@ See [MoveDialog](move_dialog.md) for its props and destination rules.
 | Page Up / Page Down | Ten visible items up / down |
 | A printable character | The next item whose name starts with what was typed; repeating a letter cycles |
 | Enter | Activates the item (`onActivate`); on a failed or "show more" item, retries or loads more; a loading item has no action |
-| Space / Shift+Space | Selects the item / the range to it |
+| Space / Shift+Space | Selects the item / the range to it. In check mode, Space toggles the check and Shift+Space has no action |
 | `*` | Expands the item's siblings, one level, within the limits of `expandSiblings`; announces when a limit stopped it |
 | F2 | Renames the item |
 | Enter / Escape in a name field | Submits / cancels the rename or create |
