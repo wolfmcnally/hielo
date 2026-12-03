@@ -233,9 +233,9 @@
   import TableHeaderCell from './base/TableHeaderCell.svelte';
   import TableRoot from './base/TableRoot.svelte';
   import { setRowModel } from './base/contracts.js';
-  import type { StickyPlace } from './base/contracts.js';
   import { createRowWindow } from '../virtual/row-window.svelte.js';
   import TableRow from './base/TableRow.svelte';
+  import { computeBodySpans, expandWindowWithBands, groupSpanSections } from './body-spans.js';
   import ColumnResizer from './ColumnResizer.svelte';
   import {
     arrangeColumns,
@@ -244,9 +244,8 @@
     projectColumnTopology,
     queryFromPreferences,
     rowHeaderColumn,
-    stickyCounts,
-    stickyOffsets,
   } from './columns.js';
+  import { createStickyColumns } from './sticky-columns.svelte.js';
   import { firstPage } from '../query/query.js';
   import EditableCell from './EditableCell.svelte';
   import Pagination from './Pagination.svelte';
@@ -437,69 +436,14 @@
   // Sticky columns: the leaf columns in display order (selection, data, actions), their widths
   // measured from their header cells, and the place of each sticky one. Structural columns and
   // data columns have disjoint keys, so no column id can share a structural column's place.
-  let leafWidths = $state.raw<ReadonlyMap<string, number>>(new Map());
-  const leafKeys = $derived([
-    ...(hasSelection ? ['s:select'] : []),
-    ...arranged.map((entry) => `c:${entry.column.id}`),
-    ...(hasRowControls ? ['s:actions'] : []),
-  ]);
-  const sticky = $derived(
-    stickyCounts(leafKeys.length, preferences?.stickyColumns ?? props.stickyColumns ?? {}),
-  );
-  const hasStickyColumns = $derived(sticky.first > 0 || sticky.last > 0);
-  const stickyPlaces = $derived.by(() => {
-    if (!hasStickyColumns || leafKeys.some((key) => !leafWidths.has(key))) {
-      return new Map<string, StickyPlace>();
-    }
-    const widths = leafKeys.map((key) => leafWidths.get(key)!);
-    const places = stickyOffsets(widths, sticky.first, sticky.last);
-    return new Map(
-      leafKeys.flatMap((key, at) =>
-        places[at] === undefined ? [] : [[key, places[at]!] as const],
-      ),
-    );
-  });
-  const placeOf = (key: string) => stickyPlaces.get(key);
-  // Each leaf header cell is observed, so a resize or reorder that keeps the row's width still
-  // updates the offsets.
-  $effect(() => {
-    const wanted = new Set(leafKeys);
-    const head = wrapper?.querySelector(':scope > table > thead') ?? undefined;
-    if (!hasStickyColumns || head === undefined) {
-      return;
-    }
-    let cells: ReadonlyMap<string, HTMLElement> | undefined;
-    const read = () => {
-      leafWidths = new Map(
-        [...(cells ?? [])].map(([key, cell]) => [key, cell.getBoundingClientRect().width]),
-      );
-    };
-    const observer = new ResizeObserver(read);
-    const rebind = () => {
-      const current = new Map(
-        [...head.querySelectorAll<HTMLElement>(':scope > tr > th')].flatMap((cell) => {
-          const { columnKey, columnKind } = cell.dataset;
-          const key = columnKey === undefined ? `s:${columnKind}` : `c:${columnKey}`;
-          return wanted.has(key) ? [[key, cell] as const] : [];
-        }),
-      );
-      if (
-        current.size === cells?.size &&
-        [...current].every(([key, cell]) => cells?.get(key) === cell)
-      )
-        return;
-      observer.disconnect();
-      cells = current;
-      for (const cell of cells.values()) observer.observe(cell);
-      read();
-    };
-    const structure = new MutationObserver(rebind);
-    structure.observe(head, { childList: true, subtree: true });
-    rebind();
-    return () => {
-      structure.disconnect();
-      observer.disconnect();
-    };
+  const { placeOf } = createStickyColumns({
+    wrapper: () => wrapper,
+    leafKeys: () => [
+      ...(hasSelection ? ['s:select'] : []),
+      ...arranged.map((entry) => `c:${entry.column.id}`),
+      ...(hasRowControls ? ['s:actions'] : []),
+    ],
+    stickyColumns: () => preferences?.stickyColumns ?? props.stickyColumns ?? {},
   });
 
   // The current preferences snapshot, reported when the query's sort or page size changes.
@@ -784,76 +728,20 @@
         : collection.displayRows.map((item) => item.key),
   );
   const logicalIndex = $derived(new Map(logical.map((identity, index) => [identity, index])));
-  interface SpanBand {
-    readonly start: number;
-    readonly end: number;
-  }
-
   const bodySpans = $derived.by(() => {
-    /* eslint-disable svelte/prefer-svelte-reactivity -- These indexes are rebuilt from the current rows. */
-    // A zero marks a slot owned by an earlier row. Absent slots render ordinary cells.
-    const cells = new Map<string, Map<number, number>>();
-    const bands = new Map<number, SpanBand>();
-    const sectionStarts: number[] = [];
-    const span = props.bodyRowSpan;
-    if (!virtualized || hierarchical || showingState || collection.kind !== 'local' || !span) {
-      return { cells, bands, sectionStarts };
-    }
-
-    const rows = collection.displayRows;
-    const ends = new Map<number, number>();
-    for (const { column } of arranged) {
-      if (column === headerColumn || column.edit !== undefined) continue;
-      const sizes = new Map<number, number>();
-      for (let start = 0; start < rows.length;) {
-        // Structural rows split the page into independent runs of resources.
-        if (rows[start]?.kind !== 'resource') {
-          start += 1;
-          continue;
-        }
-        let end = start + 1;
-        while (rows[end]?.kind === 'resource') end += 1;
-        for (let index = start; index < end; index += 1) {
-          const item = rows[index];
-          if (item?.kind !== 'resource') continue;
-          const count = span(item.row.record, column.id);
-          if (count === undefined || !Number.isSafeInteger(count) || count < 2) continue;
-          // HTML clamps a native rowspan at 65,534.
-          const limit = Math.min(index + count, end, index + 65_534);
-          if (limit === index + 1) continue;
-          sizes.set(index, limit - index);
-          ends.set(index, Math.max(ends.get(index) ?? 0, limit));
-          for (let covered = index + 1; covered < limit; covered += 1) sizes.set(covered, 0);
-          index = limit - 1;
-        }
-        start = end;
-      }
-      if (sizes.size > 0) cells.set(column.id, sizes);
-    }
-
-    if (ends.size > 0) {
-      let sectionStart = 0;
-      for (let index = 0; index < rows.length; index += 1) {
-        let end = ends.get(index);
-        if (end === undefined) {
-          sectionStarts[index] = sectionStart;
-          continue;
-        }
-        // If a span begins in another span's band, their native rows must stay together.
-        for (let covered = index + 1; covered < end; covered += 1) {
-          end = Math.max(end, ends.get(covered) ?? 0);
-        }
-        const band = { start: index, end };
-        for (; index < band.end; index += 1) {
-          bands.set(index, band);
-          sectionStarts[index] = band.start;
-        }
-        sectionStart = index;
-        index -= 1;
-      }
-    }
-    return { cells, bands, sectionStarts };
-    /* eslint-enable svelte/prefer-svelte-reactivity */
+    const enabled =
+      virtualized &&
+      !hierarchical &&
+      !showingState &&
+      collection.kind === 'local' &&
+      props.bodyRowSpan !== undefined;
+    return computeBodySpans({
+      enabled,
+      rows: enabled ? collection.displayRows : [],
+      arranged: enabled ? arranged : [],
+      headerColumn,
+      bodyRowSpan: props.bodyRowSpan,
+    });
   });
   function identityOf(row: Element): string | undefined {
     const element = row as HTMLElement;
@@ -940,22 +828,7 @@
       return logical.map((identity, index) => ({ identity, index, gap: 0 }));
     }
     let end = 0;
-    const indexes = rowWindow.indexes;
-    const { bands } = bodySpans;
-    let rendered = indexes;
-    if (bands.size > 0) {
-      // eslint-disable-next-line svelte/prefer-svelte-reactivity -- Temporary deduplication for this window.
-      const wanted = new Set<number>();
-      for (const index of indexes) {
-        const band = bands.get(index);
-        if (band === undefined) {
-          wanted.add(index);
-        } else if (!wanted.has(band.start)) {
-          for (let row = band.start; row < band.end; row += 1) wanted.add(row);
-        }
-      }
-      rendered = [...wanted].sort((a, b) => a - b);
-    }
+    const rendered = expandWindowWithBands(rowWindow.indexes, bodySpans.bands);
     return rowWindow.layout(rendered).map((row) => {
       const gap = Math.max(row.start - end, 0);
       end = row.start + row.size;
@@ -969,20 +842,7 @@
     const last = rowWindow.layout([slots[slots.length - 1]!.index])[0]!;
     return Math.max(rowWindow.total - (last.start + last.size), 0);
   });
-  const sections = $derived.by(() => {
-    const { bands, sectionStarts } = bodySpans;
-    const groups: { start: number; spanning: boolean; rows: (typeof slots)[number][] }[] = [];
-    for (const slot of slots) {
-      const start = sectionStarts[slot.index] ?? 0;
-      let group = groups.at(-1);
-      if (group === undefined || group.start !== start) {
-        group = { start, spanning: bands.has(start), rows: [] };
-        groups.push(group);
-      }
-      group.rows.push(slot);
-    }
-    return groups;
-  });
+  const sections = $derived(groupSpanSections(slots, bodySpans));
   // Measure rendered rows.
   $effect(() => {
     void slots;

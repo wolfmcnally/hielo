@@ -30,25 +30,7 @@
     ResourceCollection,
   } from '../state/collection.svelte.js';
 
-  /** Inline rename of an item. `submit` owns persistence and updates the canonical record. */
-  export interface TreeRename<T> {
-    /** A message when the entered name is invalid, `undefined` when it is acceptable. */
-    readonly validate?: (value: string, record: ResourceRecord<T>) => string | undefined;
-    /** Saves the name; reject with an `Error` whose message is shown to the user. */
-    readonly submit: (record: ResourceRecord<T>, value: string) => Promise<void>;
-  }
-
-  /**
-   * Inline create of a child, started with `startCreate`. `submit` runs the application's
-   * command and resolves with the new resource's id once its record is published (a local
-   * record, or a refresh of the remote listing); the application owns the id and any Undo.
-   */
-  export interface TreeCreate {
-    /** A message when the entered name is invalid, `undefined` when it is acceptable. */
-    readonly validate?: (value: string, parent: ResourceId | null) => string | undefined;
-    /** Creates the resource under `parent` (`null`: the root); reject with an `Error` whose message is shown. */
-    readonly submit: (parent: ResourceId | null, value: string) => Promise<ResourceId>;
-  }
+  import type { TreeCreate, TreeRename } from './inline-edit.svelte.js';
 
   interface CommonProps<T> {
     /** The tree's accessible name. */
@@ -200,6 +182,8 @@
   import StatusIndicator from '../primitives/StatusIndicator.svelte';
   import { createResourceCollection } from '../state/collection.svelte.js';
   import { createRowWindow } from '../virtual/row-window.svelte.js';
+  import { createTreeInlineEdit, wording } from './inline-edit.svelte.js';
+  import type { TreeEdit } from './inline-edit.svelte.js';
   import { indexTreeChecks, treeChecks } from './tree-checks.js';
   import { createTreeNavigation } from './tree-navigation.js';
   import type { TreeModel } from './tree-navigation.js';
@@ -213,8 +197,6 @@
   const rowClass = spaceBetweenClass({ direction: 'horizontal', size: 3, align: 'center' });
   const locale = useHieloLocale();
   const t = $derived(locale.messages);
-  // An application's text as given; a library fallback worded in the current catalogue.
-  const wording = (text: string | (() => string)) => (typeof text === 'function' ? text() : text);
   const count = (value: number) => ({ count: value, countText: locale.format.number(value) });
   const announcer = createAnnouncer();
   $effect(() => () => announcer.dispose());
@@ -293,36 +275,29 @@
     }),
   );
 
-  // A name edit: a rename of an item, or the draft of a new child. Each is its own object, so
-  // a deferred step of a replaced or finished edit sees that it is no longer `editing`.
-  interface EditState {
-    value: string;
-    saving: boolean;
-    // A library fallback is a thunk, so an open message follows a catalogue switch.
-    error: string | (() => string) | undefined;
-    // Whether focus is the edit's: set when its field is focused, cleared when focus leaves a
-    // field that is still there. Focus left on the body by the field's removal stays its own.
-    owned: boolean;
-    // The edit's own field: the one rendered for it, or the one reused for it when it opened
-    // (the draft moving to another parent). Focus events are judged by it, so a superseded
-    // field's are ignored.
-    field?: HTMLInputElement | undefined;
-  }
-  type Edit =
-    | (EditState & { readonly kind: 'rename'; readonly id: ResourceId })
-    | (EditState & {
-        readonly kind: 'create';
-        readonly parent: ResourceId | null;
-        // The parent was a leaf when the draft opened: the draft holds its branch open until a
-        // collapse is asked for or the hand-off's expansion is declined.
-        leaf: boolean;
-        readonly query: CollectionQuery;
-        readonly page: number | undefined;
-        // Where the create started, for Escape in a tree with no item to return to.
-        readonly origin: Element | null;
-      });
-  let editing = $state<Edit | undefined>();
-  const drafting = $derived(editing?.kind === 'create' ? editing : undefined);
+  // Name edits, one at a time: a rename of an item, or the draft of a new child.
+  const inlineEdit = createTreeInlineEdit<T>({
+    collection,
+    announcer,
+    messages: () => t,
+    rename: () => props.rename,
+    create: () => props.create,
+    itemLabel: (record) => props.itemLabel(record),
+    emptyState: () => emptyState,
+    anchorAt: () => anchorAt,
+    activeKey: () => activeKey,
+    setActiveKey: (key) => {
+      activeKey = key;
+    },
+    tabKey: () => tabKey,
+    currentRow: (rowId) => currentRow(rowId),
+    rowOf: (key) => rowOf(key),
+    unavailable: (row) => unavailable(row),
+    focusKey: (key, still) => focusKey(key, still),
+  });
+  const editing = $derived(inlineEdit.editing);
+  const drafting = $derived(inlineEdit.drafting);
+  const fieldOpen = $derived(inlineEdit.fieldOpen);
 
   // The draft of a new child is a row of the tree's own, never a resource: the first child of
   // its parent, or the first root. It needs its anchor: the root list on the query and page it
@@ -554,7 +529,7 @@
         if (virtual !== undefined) {
           rowWindow.scrollTo(key);
         }
-        const element = key === DRAFT ? nameInput : itemElement(key);
+        const element = key === DRAFT ? inlineEdit.input : itemElement(key);
         if (element !== undefined) {
           moveFocus(element);
         }
@@ -755,7 +730,7 @@
       return;
     }
     if (menuId === RENAME) {
-      startRename(row.record.id);
+      inlineEdit.startRename(row.record.id);
       return;
     }
     if (unavailable(row) === undefined && rearranger.run(menuId, row.record.id, [row.record.id])) {
@@ -947,40 +922,6 @@
     }
   }
 
-  // Name edits, one at a time: a rename, or the draft of a new child. One field serves both.
-  let nameInput = $state<HTMLInputElement>();
-  const fieldHasFocus = () => nameInput != null && document.activeElement === nameInput;
-  // While an edit's field is rendered, it is the tree's one Tab stop.
-  const fieldOpen = $derived(editing !== undefined && nameInput != null);
-  const onBody = () => document.activeElement === null || document.activeElement === document.body;
-  // Whether focus is still the edit's: in its open field, or on the body after the field went.
-  const owns = (edit: Edit) => (editing === edit && fieldHasFocus()) || (edit.owned && onBody());
-  function openEdit(edit: Edit) {
-    editing = edit;
-    const live = editing;
-    void tick().then(() => {
-      if (editing === live && nameInput != null) {
-        live.field = nameInput;
-        nameInput.focus();
-        nameInput.select();
-      }
-    });
-  }
-  function startRename(rowId: ResourceId) {
-    const row = currentRow(rowId);
-    if (props.rename === undefined || unavailable(row) !== undefined || editing?.saving === true) {
-      return;
-    }
-    openEdit({
-      kind: 'rename',
-      id: rowId,
-      value: props.itemLabel(row!.record),
-      saving: false,
-      error: undefined,
-      owned: false,
-    });
-  }
-
   /**
    * Shows a name field for a new child of `parent` (`null`: the root; omitted: the active item,
    * or the root when there is none) and focuses it. `false` when it cannot open: no `create`, a
@@ -988,223 +929,7 @@
    * name being saved.
    */
   export function startCreate(parent?: ResourceId | null): boolean {
-    if (props.create === undefined || editing?.saving === true) {
-      return false;
-    }
-    const target = parent === undefined ? (rowOf(activeKey)?.record.id ?? null) : parent;
-    let leaf = false;
-    if (target === null) {
-      if (
-        (collection.pageIndex ?? 1) > 1 ||
-        (emptyState !== undefined && emptyState !== 'none' && emptyState !== 'matches')
-      ) {
-        return false;
-      }
-    } else {
-      const row = currentRow(target);
-      if (row === undefined || unavailable(row) !== undefined) {
-        return false;
-      }
-      leaf = !row.expandable;
-      collection.expand(target);
-    }
-    openEdit({
-      kind: 'create',
-      parent: target,
-      leaf,
-      query: collection.query,
-      page: collection.pageIndex,
-      origin: document.activeElement,
-      value: '',
-      saving: false,
-      error: undefined,
-      owned: false,
-    });
-    return true;
-  }
-
-  // Escape cancels and returns to where the edit started; leaving the field cancels without
-  // pulling focus back.
-  function cancelEdit(edit: Edit, restore: boolean) {
-    if (editing !== edit || edit.saving) {
-      return;
-    }
-    editing = undefined;
-    if (edit.kind === 'rename') {
-      if (restore) {
-        focusKey(`r:${edit.id}`);
-      }
-      return;
-    }
-    const parentKey =
-      edit.parent !== null && currentRow(edit.parent) !== undefined
-        ? `r:${edit.parent}`
-        : undefined;
-    if (!restore) {
-      if (parentKey !== undefined) {
-        activeKey = parentKey;
-      }
-    } else if (parentKey !== undefined || tabKey !== undefined) {
-      focusKey(parentKey ?? tabKey);
-    } else if (edit.origin instanceof HTMLElement && edit.origin.isConnected) {
-      const origin = edit.origin;
-      void tick().then(() => moveFocus(origin));
-    }
-  }
-
-  // The draft ends without its item: its anchor went, it was collapsed, or its item is not
-  // shown. Focus, only while the draft had it, goes to the parent, else the tab stop.
-  function retire(edit: Edit, reason?: string) {
-    if (editing !== edit || edit.kind !== 'create') {
-      return;
-    }
-    const owned = owns(edit);
-    editing = undefined;
-    if (reason !== undefined) {
-      announcer.announce(reason, { assertive: true });
-    }
-    if (owned) {
-      const parentKey =
-        edit.parent !== null && currentRow(edit.parent) !== undefined
-          ? `r:${edit.parent}`
-          : undefined;
-      focusKey(parentKey ?? tabKey, () => owns(edit));
-    }
-  }
-  $effect(() => {
-    const edit = drafting;
-    if (edit !== undefined && anchorAt === undefined) {
-      untrack(() => retire(edit));
-    }
-  });
-  // A leaf's grace lasts until its branch first really opens; from then on a collapse ends the
-  // draft.
-  $effect(() => {
-    const edit = drafting;
-    if (edit?.leaf === true && edit.parent !== null && currentRow(edit.parent)?.expanded === true) {
-      untrack(() => (edit.leaf = false));
-    }
-  });
-
-  // Why an edit cannot be submitted now, before any validation.
-  function editRefusal(edit: Edit): string | (() => string) | undefined {
-    if (edit.kind === 'rename') {
-      const row = currentRow(edit.id);
-      return unavailable(row) ?? (row === undefined ? () => t.actions.unavailable : undefined);
-    }
-    const parent = edit.parent === null ? undefined : currentRow(edit.parent);
-    return anchorAt === undefined || (edit.parent !== null && unavailable(parent) !== undefined)
-      ? t.actions.unavailable
-      : undefined;
-  }
-
-  // Whether the edit may go on now: still the open edit, not saving, its handler still given
-  // and its target still eligible. A rename keeps its field with the reason; a draft whose
-  // place has gone ends, and an edit whose handler was taken away ends.
-  function proceed(edit: Edit): boolean {
-    if (editing !== edit || edit.saving) {
-      return false;
-    }
-    if ((edit.kind === 'rename' ? props.rename : props.create) === undefined) {
-      editing = undefined;
-      return false;
-    }
-    const blocked = editRefusal(edit);
-    if (blocked === undefined) {
-      return true;
-    }
-    if (edit.kind === 'create') {
-      retire(edit, wording(blocked));
-    } else {
-      edit.error = blocked;
-      announcer.announce(wording(blocked), { assertive: true });
-    }
-    return false;
-  }
-
-  async function submitEdit(edit: Edit) {
-    if (!proceed(edit)) {
-      return;
-    }
-    const value = edit.value.trim();
-    const invalid =
-      value === ''
-        ? () => t.tree.enterName
-        : edit.kind === 'rename'
-          ? props.rename?.validate?.(value, currentRow(edit.id)!.record)
-          : props.create?.validate?.(value, edit.parent);
-    // The validator is the application's code and may have changed anything: check again
-    // before either outcome is used, so a replaced or ended edit says nothing.
-    if (!proceed(edit)) {
-      return;
-    }
-    if (invalid !== undefined) {
-      edit.error = invalid;
-      announcer.announce(wording(invalid), { assertive: true });
-      return;
-    }
-    edit.saving = true;
-    edit.error = undefined;
-    try {
-      if (edit.kind === 'rename') {
-        await props.rename!.submit(currentRow(edit.id)!.record, value);
-        if (editing === edit) {
-          const owned = owns(edit);
-          editing = undefined;
-          announcer.announce(t.tree.renamed({ name: value }));
-          // Focus follows the item only while the edit still had it.
-          if (owned) {
-            focusKey(`r:${edit.id}`, () => owns(edit));
-          }
-        }
-      } else {
-        const created = await props.create!.submit(edit.parent, value);
-        announcer.announce(t.tree.created({ name: value }));
-        await handOff(edit, created);
-      }
-    } catch (error) {
-      const message =
-        error instanceof Error && error.message !== ''
-          ? error.message
-          : () => (edit.kind === 'rename' ? t.tree.renameFailed : t.tree.createFailed);
-      announcer.announce(wording(message), { assertive: true });
-      // A draft that has already ended keeps nothing editable.
-      if (editing === edit) {
-        edit.saving = false;
-        edit.error = message;
-        if (owns(edit)) {
-          void tick().then(() => {
-            if (editing === edit && owns(edit)) nameInput?.focus();
-          });
-        }
-      }
-    }
-  }
-
-  // The command has created the resource and published its record: the draft gives way to the
-  // item, which takes focus if the draft had it; a parent that was a leaf now opens for it.
-  async function handOff(edit: Edit & { kind: 'create' }, created: ResourceId) {
-    await tick();
-    const parent = edit.parent === null ? undefined : currentRow(edit.parent);
-    if (editing === edit && parent?.expandable === true && !parent.expanded) {
-      // A declined expansion is now a collapse, which ends the draft.
-      edit.leaf = false;
-      collection.expand(parent.record.id);
-      await tick();
-    }
-    if (editing !== edit) {
-      return;
-    }
-    const row = currentRow(created);
-    if (row === undefined || row.stale) {
-      retire(edit);
-      return;
-    }
-    const owned = owns(edit);
-    editing = undefined;
-    if (owned) {
-      focusKey(`r:${created}`, () => owns(edit));
-    }
+    return inlineEdit.startCreate(parent);
   }
 
   // Keys on an item.
@@ -1349,7 +1074,7 @@
   // Collapsing the branch that holds the draft ends the draft.
   function collapse(rowId: ResourceId) {
     if (drafting !== undefined && holdsDraft(rowId)) {
-      retire(drafting);
+      inlineEdit.retire(drafting);
     }
     collection.collapse(rowId);
   }
@@ -1440,7 +1165,7 @@
         break;
       case 'rename':
         if (record !== undefined) {
-          startRename(record.id);
+          inlineEdit.startRename(record.id);
         }
         break;
       case 'menu':
@@ -1547,53 +1272,19 @@
 {/snippet}
 
 <!-- The name field of a rename or the draft; it holds focus while the edit lasts. -->
-{#snippet nameField(edit: Edit, label: string)}
+{#snippet nameField(edit: TreeEdit, label: string)}
   <input
-    bind:this={nameInput}
-    {@attach (field: HTMLInputElement) => {
-      // A field rendered again for the open edit (its branch reopened) is its field now.
-      untrack(() => {
-        if (editing !== undefined) editing.field = field;
-      });
-    }}
+    bind:this={inlineEdit.input}
+    {@attach inlineEdit.attachField}
     class="hielo-tree__rename"
     aria-label={label}
     aria-invalid={edit.error === undefined ? undefined : 'true'}
     aria-describedby={edit.error === undefined ? undefined : `${id}-rename-error`}
     readonly={edit.saving}
     bind:value={edit.value}
-    onfocus={(event) => {
-      if (editing?.field === event.currentTarget) editing.owned = true;
-    }}
-    onkeydown={(event) => {
-      if (event.key === 'Enter') {
-        event.preventDefault();
-        void submitEdit(edit);
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        cancelEdit(edit, true);
-      }
-    }}
-    onblur={(event) => {
-      // Only the open edit's own field counts. Focus that goes somewhere is no longer the
-      // edit's; focus that goes nowhere stays its own only when the field was removed (and not
-      // when it was focused again).
-      const field = event.currentTarget;
-      const edit = editing;
-      if (edit === undefined || edit.field !== field) {
-        return;
-      }
-      if (event.relatedTarget !== null) {
-        edit.owned = false;
-      } else {
-        queueMicrotask(() => {
-          if (field.isConnected && document.activeElement !== field) edit.owned = false;
-        });
-      }
-      if (!edit.saving && edit.error === undefined) {
-        cancelEdit(edit, false);
-      }
-    }}
+    onfocus={inlineEdit.onFocus}
+    onkeydown={(event) => inlineEdit.onKeydown(event, edit)}
+    onblur={inlineEdit.onBlur}
   />
   {#if edit.error !== undefined}
     <span class="hielo-tree__error" id="{id}-rename-error">{wording(edit.error)}</span>

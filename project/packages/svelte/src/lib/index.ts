@@ -80,7 +80,8 @@ export type { Virtualization } from './virtual/row-window.svelte.js';
 export type { ActionEvent, ActionHandler, ResourceAction } from './actions/actions.svelte.js';
 
 export { default as ResourceTree } from './tree/ResourceTree.svelte';
-export type { ResourceTreeProps, TreeCreate, TreeRename } from './tree/TreeBody.svelte';
+export type { ResourceTreeProps } from './tree/TreeBody.svelte';
+export type { TreeCreate, TreeRename } from './tree/inline-edit.svelte.js';
 export { default as MoveDialog } from './tree/MoveDialog.svelte';
 export type { MoveRules, Rearrange } from './hierarchy/rearrange.js';
 
