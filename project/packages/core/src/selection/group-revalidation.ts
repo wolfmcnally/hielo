@@ -30,7 +30,15 @@ export type GroupActionRevalidationResult =
   GroupActionRevalidation | { readonly status: 'not-confirmed' | 'stale' };
 
 function sameIds(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
-  return a.size === b.size && [...a].every((id) => b.has(id));
+  if (a.size !== b.size) {
+    return false;
+  }
+  for (const id of a) {
+    if (!b.has(id)) {
+      return false;
+    }
+  }
+  return true;
 }
 
 /** Shared validation of the local confirmation before any provider call. */
@@ -65,7 +73,12 @@ export function groupActionRequest({
   if (!Number.isSafeInteger(request.limit) || request.limit < 1) {
     return undefined;
   }
-  const confirmed = checkedPreview(preview, request.limit, excluded, accepted.snapshot);
+  let confirmed: GroupSelectionPreview;
+  try {
+    confirmed = checkedPreview(preview, request.limit, excluded, accepted.snapshot);
+  } catch {
+    return undefined;
+  }
   if (confirmed.status !== 'available' || confirmed.ids.length === 0) {
     return undefined;
   }

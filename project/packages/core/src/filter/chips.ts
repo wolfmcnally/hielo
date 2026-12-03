@@ -139,28 +139,53 @@ function isGroup(expression: FilterExpression | undefined): expression is Compar
   return expression?.kind === 'and' || expression?.kind === 'or';
 }
 
-function projectGroup(
-  group: ComparisonGroup,
-  parentPath: GroupedComparisonPath | readonly [],
-): GroupedComparisonProjection | undefined {
-  if (group.operands.length === 0) return undefined;
-  const entries: (GroupedComparison | ComparisonSubgroup)[] = [];
-  const operands: FilterExpression[] = [];
-  for (const [index, expression] of group.operands.entries()) {
-    const path: GroupedComparisonPath = parentPath.length === 0 ? [index] : [...parentPath, index];
-    if (isGroup(expression)) {
-      const nested = projectGroup(expression, path);
-      if (nested === undefined) return undefined;
-      entries.push({ kind: 'group', path, join: nested.join, entries: nested.entries });
-      operands.push(nested.basis);
-    } else {
-      const comparison = comparisonAt(expression, path);
-      if (comparison === undefined) return undefined;
-      entries.push(comparison);
-      operands.push(toCompare(comparison.chip));
+interface ProjectGroupFrame {
+  readonly group: ComparisonGroup;
+  readonly path: GroupedComparisonPath | readonly [];
+  index: number;
+  readonly entries: (GroupedComparison | ComparisonSubgroup)[];
+  readonly operands: FilterExpression[];
+}
+
+function projectGroup(root: ComparisonGroup): GroupedComparisonProjection | undefined {
+  if (root.operands.length === 0) return undefined;
+  const stack: ProjectGroupFrame[] = [
+    { group: root, path: [], index: 0, entries: [], operands: [] },
+  ];
+  while (stack.length > 0) {
+    const frame = stack[stack.length - 1]!;
+    if (frame.index < frame.group.operands.length) {
+      const index = frame.index;
+      frame.index += 1;
+      const expression = frame.group.operands[index]!;
+      const path: GroupedComparisonPath =
+        frame.path.length === 0 ? [index] : [...frame.path, index];
+      if (isGroup(expression)) {
+        if (expression.operands.length === 0) return undefined;
+        stack.push({ group: expression, path, index: 0, entries: [], operands: [] });
+      } else {
+        const comparison = comparisonAt(expression, path);
+        if (comparison === undefined) return undefined;
+        frame.entries.push(comparison);
+        frame.operands.push(toCompare(comparison.chip));
+      }
+      continue;
     }
+    stack.pop();
+    const basis: FilterExpression = { kind: frame.group.kind, operands: frame.operands };
+    if (stack.length === 0) {
+      return { basis, join: frame.group.kind, entries: frame.entries };
+    }
+    const parent = stack[stack.length - 1]!;
+    parent.entries.push({
+      kind: 'group',
+      path: frame.path as GroupedComparisonPath,
+      join: frame.group.kind,
+      entries: frame.entries,
+    });
+    parent.operands.push(basis);
   }
-  return { basis: { kind: group.kind, operands }, join: group.kind, entries };
+  return undefined;
 }
 
 /**
@@ -170,7 +195,7 @@ function projectGroup(
 export function projectGroupedComparisons(
   filter: FilterExpression | undefined,
 ): GroupedComparisonProjection | undefined {
-  return isGroup(filter) ? projectGroup(filter, []) : undefined;
+  return isGroup(filter) ? projectGroup(filter) : undefined;
 }
 
 type GroupedComparisonRefusal = { readonly status: 'unsupported' | 'stale' | 'invalid-path' };

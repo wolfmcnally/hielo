@@ -120,4 +120,19 @@ describe('validateHierarchy', () => {
       { kind: 'invalid-record', index: 2 },
     ]);
   });
+
+  it('detects self-loops, multi-node cycles, and tails into cycles without duplicates', () => {
+    expect(
+      validateHierarchy([
+        record('self', 'self'),
+        record('tail', 'a'),
+        record('a', 'b'),
+        record('b', 'a'),
+        record('tail2', 'b'),
+      ]),
+    ).toEqual([
+      { kind: 'cycle', ids: ['a', 'b'] },
+      { kind: 'cycle', ids: ['self'] },
+    ]);
+  });
 });

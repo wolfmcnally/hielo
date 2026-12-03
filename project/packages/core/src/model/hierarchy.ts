@@ -87,26 +87,40 @@ export function validateHierarchy(
   }
 
   const counts = new Map<ResourceId, number>();
-  const parents = new Map<ResourceId, Set<ResourceId>>();
+  let hasDuplicates = false;
   for (const record of all) {
-    counts.set(record.id, (counts.get(record.id) ?? 0) + 1);
-    if (!parents.has(record.id)) {
-      parents.set(record.id, new Set());
+    const count = (counts.get(record.id) ?? 0) + 1;
+    counts.set(record.id, count);
+    if (count > 1) {
+      hasDuplicates = true;
     }
   }
-  for (const [id, count] of counts) {
-    if (count > 1) {
-      violations.push({ kind: 'duplicate-id', id, count });
+  if (hasDuplicates) {
+    for (const [id, count] of counts) {
+      if (count > 1) {
+        violations.push({ kind: 'duplicate-id', id, count });
+      }
     }
   }
 
   const withChildren = new Set<ResourceId>();
+  const parentOf = hasDuplicates ? undefined : new Map<ResourceId, ResourceId>();
+  const parents = hasDuplicates ? new Map<ResourceId, Set<ResourceId>>() : undefined;
+  if (parents !== undefined) {
+    for (const id of counts.keys()) {
+      parents.set(id, new Set());
+    }
+  }
   for (const record of all) {
     if (record.parentId === undefined) {
       continue;
     }
     if (counts.has(record.parentId)) {
-      parents.get(record.id)?.add(record.parentId);
+      if (parentOf !== undefined) {
+        parentOf.set(record.id, record.parentId);
+      } else {
+        parents!.get(record.id)?.add(record.parentId);
+      }
       withChildren.add(record.parentId);
     } else {
       violations.push({ kind: 'missing-parent', id: record.id, parentId: record.parentId });
@@ -118,7 +132,8 @@ export function validateHierarchy(
       violations.push({ kind: 'children-contradiction', id: record.id });
     }
   }
-  for (const ids of loops(parents)) {
+  const foundCycles = parentOf !== undefined ? functionalLoops(parentOf) : loops(parents!);
+  for (const ids of foundCycles) {
     violations.push({ kind: 'cycle', ids });
   }
 
@@ -127,6 +142,33 @@ export function validateHierarchy(
       KIND_ORDER.indexOf(a.kind) - KIND_ORDER.indexOf(b.kind) ||
       compareKeys(sortKey(a), sortKey(b)),
   );
+}
+
+// Cycle detection when every id appears once (functional graph: out-degree <= 1).
+// Every non-trivial SCC is a disjoint simple cycle; iterative so deep chains never overflow.
+function functionalLoops(parentOf: ReadonlyMap<ResourceId, ResourceId>): ResourceId[][] {
+  const state = new Map<ResourceId, 1 | 2>();
+  const found: ResourceId[][] = [];
+  for (const start of parentOf.keys()) {
+    if (state.has(start)) {
+      continue;
+    }
+    const path: ResourceId[] = [];
+    let current: ResourceId | undefined = start;
+    while (current !== undefined && !state.has(current)) {
+      state.set(current, 1);
+      path.push(current);
+      current = parentOf.get(current);
+    }
+    if (current !== undefined && state.get(current) === 1) {
+      const cycleStart = path.indexOf(current);
+      found.push(path.slice(cycleStart).sort(compareIds));
+    }
+    for (const id of path) {
+      state.set(id, 2);
+    }
+  }
+  return found;
 }
 
 // Strongly connected sets of the parent graph that contain a loop (Tarjan's algorithm,

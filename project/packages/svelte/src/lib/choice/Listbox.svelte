@@ -26,6 +26,7 @@
   let {
     id,
     entries,
+    flat: providedFlat,
     multiple = false,
     isSelected,
     active,
@@ -41,6 +42,8 @@
     /** The base of the listbox's and its options' DOM ids. */
     id: string;
     entries: readonly ChoiceEntry[];
+    /** Pre-flattened display-order options when the caller has already flattened `entries`. */
+    flat?: readonly ChoiceOption[] | undefined;
     multiple?: boolean | undefined;
     isSelected: (value: string) => boolean;
     /** The active option's index in display order. */
@@ -56,8 +59,15 @@
   } = $props();
 
   // Display-order index of each option, for its id; flattening also refuses repeated values.
-  const flat = $derived(flattenOptions(entries));
-  const indexOf = $derived(new Map(flat.map((option, index) => [option, index] as const)));
+  const flat = $derived(providedFlat ?? flattenOptions(entries));
+  const indexOf = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot index rebuilt from flat
+    const map = new Map<ChoiceOption, number>();
+    for (let index = 0; index < flat.length; index += 1) {
+      map.set(flat[index]!, index);
+    }
+    return map;
+  });
 
   // Virtualization windows the rows: each group heading, then its options. Keys follow
   // identity (a group's position, an option's value), so measurements survive changes.

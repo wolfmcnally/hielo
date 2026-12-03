@@ -216,9 +216,11 @@
         open.textContent = 'Open ' + name + ' docs';
         actions.appendChild(open);
       }
-      actions.appendChild(button('Clear', 'Clear the selection', function () {
-        clearSelection();
-      }));
+      actions.appendChild(
+        button('Clear', 'Clear the selection', function () {
+          clearSelection();
+        }),
+      );
       // The actions come first, so that on a phone they are in view however long the lists.
       panel.appendChild(actions);
       panel.appendChild(list('Used by', related.users, 'users'));
@@ -286,9 +288,21 @@
     zoomText.className = 'cg-zoom';
     zoomText.setAttribute('aria-live', 'polite');
     toolbar.appendChild(button('Fit', null, fit));
-    toolbar.appendChild(button('−', 'Zoom out', function () { apply(scale / STEP); }));
-    toolbar.appendChild(button('+', 'Zoom in', function () { apply(scale * STEP); }));
-    toolbar.appendChild(button('100%', 'Actual size', function () { apply(1); }));
+    toolbar.appendChild(
+      button('−', 'Zoom out', function () {
+        apply(scale / STEP);
+      }),
+    );
+    toolbar.appendChild(
+      button('+', 'Zoom in', function () {
+        apply(scale * STEP);
+      }),
+    );
+    toolbar.appendChild(
+      button('100%', 'Actual size', function () {
+        apply(1);
+      }),
+    );
     toolbar.appendChild(zoomText);
     var hint = document.createElement('p');
     hint.className = 'cg-hint';
@@ -307,7 +321,7 @@
     viewport.setAttribute('role', 'group');
     viewport.setAttribute(
       'aria-label',
-      viewport.getAttribute('aria-label') + '; arrow keys pan, plus and minus zoom'
+      viewport.getAttribute('aria-label') + '; arrow keys pan, plus and minus zoom',
     );
     apply(1);
     zoomText.textContent = '';
@@ -366,7 +380,14 @@
     // rather than through the click it would synthesize, which engines report differently.
     figure.addEventListener('keydown', function (event) {
       var node = nodeOf(event.target);
-      if (event.key === 'Enter' && node && !event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+      if (
+        event.key === 'Enter' &&
+        node &&
+        !event.altKey &&
+        !event.ctrlKey &&
+        !event.metaKey &&
+        !event.shiftKey
+      ) {
         event.preventDefault();
         select(node.getAttribute('data-name'), false, true);
       }
@@ -374,11 +395,15 @@
     // Escape clears the selection wherever focus is: a click in Safari leaves focus outside.
     // Listened for while capturing, because the manual's search also takes Escape at the document
     // and cancels it, and the order the two scripts load in varies.
-    document.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && selected !== null) {
-        clearSelection();
-      }
-    }, true);
+    document.addEventListener(
+      'keydown',
+      function (event) {
+        if (event.key === 'Escape' && selected !== null) {
+          clearSelection();
+        }
+      },
+      true,
+    );
 
     viewport.addEventListener('keydown', function (event) {
       if (event.target !== viewport || event.altKey || event.ctrlKey || event.metaKey) {
@@ -423,7 +448,14 @@
       if (event.pointerType === 'touch' || event.button !== 0) {
         return;
       }
-      drag = { x: event.clientX, y: event.clientY, left: viewport.scrollLeft, top: window.scrollY, moved: false, id: event.pointerId };
+      drag = {
+        x: event.clientX,
+        y: event.clientY,
+        left: viewport.scrollLeft,
+        top: window.scrollY,
+        moved: false,
+        id: event.pointerId,
+      };
     });
     viewport.addEventListener('pointermove', function (event) {
       if (drag === null || event.pointerId !== drag.id) {

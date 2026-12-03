@@ -580,4 +580,20 @@ describe('request coordinator', () => {
     coordinator.resume();
     expect(later).toEqual([]);
   });
+
+  it('preserves placement duplicate detection when returning to an earlier query', async () => {
+    const { coordinator, calls } = await loadedRoots(rec('a'), rec('b'));
+    coordinator.loadChildren('a');
+    calls[1]!.resolve(page(rec('x', 'a')));
+    await drain();
+    coordinator.setQuery({ text: 'other' });
+    coordinator.setQuery({});
+    calls[3]!.resolve(page(rec('a'), rec('b')));
+    await drain();
+    coordinator.loadChildren('b');
+    calls[4]!.resolve(page(rec('x', 'b')));
+    await drain();
+    expect(ids(coordinator.state.children.get('b')!.items)).toEqual([]);
+    expect(coordinator.state.children.get('b')!.dropped).toEqual(['x']);
+  });
 });

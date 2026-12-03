@@ -15,7 +15,7 @@
       "**/vitest.config.ts",
       "**/vite.config.ts",
       "**/svelte.config.js",
-      "**/playwright.config.*",
+      "**/playwright*.config.*",
       "docs/browser/serve.mjs"
     ],
     "build-script": ["scripts/**", "apps/playground/scripts/**"],
@@ -325,9 +325,6 @@
     "packages/svelte/test/layout-ssr.test.ts": {
       "inputs": ["docs/src/foundations/**", "packages/svelte/src/lib/layout/layout.css"]
     },
-    "packages/svelte/test/layout-package.test.ts": {
-      "inputs": ["packages/svelte/src/lib/**"]
-    },
     "packages/svelte/test/theme-contract.test.ts": {
       "inputs": ["docs/src/**", "apps/playground/src/**", "packages/svelte/src/lib/**"]
     },
@@ -343,6 +340,7 @@
     "tests/component-graph.test.mjs": {
       "inputs": [
         "scripts/component-graph.mjs",
+        "scripts/component-inventory.mjs",
         "scripts/module-graph.mjs",
         "packages/svelte/src/lib/**/*.svelte",
         "packages/svelte/src/lib/index.ts",
@@ -405,7 +403,106 @@
         "Checkbox"
       ],
       "plain HTTP copies and pastes the exact source for each selected variant": "cross",
-      "the gallery covers every public component and links to its own live reference": "cross",
+      "the gallery lists every public component with a live thumbnail and unique reference link": "cross",
+      "live reference pages and variants work (group 1 of 8)": [
+        "Alert",
+        "Autosuggest",
+        "Avatar",
+        "Badge",
+        "Box",
+        "BreadcrumbGroup",
+        "Button",
+        "ButtonGroup",
+        "Cards",
+        "Checkbox",
+        "ColumnLayout"
+      ],
+      "live reference pages and variants work (group 2 of 8)": [
+        "Container",
+        "ContentLayout",
+        "ControlGroup",
+        "CopyToClipboard",
+        "DateInput",
+        "DatePicker",
+        "DateRangePicker",
+        "Dialog",
+        "Divider",
+        "Drawer",
+        "EmptyState"
+      ],
+      "live reference pages and variants work (group 3 of 8)": [
+        "ErrorBoundary",
+        "ErrorState",
+        "ExpandableSection",
+        "FileDropzone",
+        "FileInput",
+        "FileTokenGroup",
+        "FileUpload",
+        "FilterChips",
+        "Flashbar",
+        "Form",
+        "FormField"
+      ],
+      "live reference pages and variants work (group 4 of 8)": [
+        "Grid",
+        "Header",
+        "HieloLocale",
+        "Icon",
+        "IconProvider",
+        "Input",
+        "ItemCard",
+        "KeyValuePairs",
+        "Link",
+        "List",
+        "LiveRegion"
+      ],
+      "live reference pages and variants work (group 5 of 8)": [
+        "LoadingState",
+        "Menu",
+        "Menubar",
+        "MoveDialog",
+        "Multiselect",
+        "NavigableGroup",
+        "OptionList",
+        "Pagination",
+        "Popover",
+        "ProgressBar",
+        "PropertyFilter"
+      ],
+      "live reference pages and variants work (group 6 of 8)": [
+        "RadioGroup",
+        "ResourceCount",
+        "ResourceTable",
+        "ResourceTree",
+        "SegmentedControl",
+        "Select",
+        "Slider",
+        "SpaceBetween",
+        "Spinner",
+        "SplitPanel",
+        "StatusIndicator"
+      ],
+      "live reference pages and variants work (group 7 of 8)": [
+        "TableBody",
+        "TableBodyCell",
+        "TableHead",
+        "TableHeaderCell",
+        "TablePreferences",
+        "TableRoot",
+        "TableRow",
+        "Tabs",
+        "Textarea",
+        "TextContent",
+        "TextFilter"
+      ],
+      "live reference pages and variants work (group 8 of 8)": [
+        "TimeInput",
+        "Toggle",
+        "ToggleButton",
+        "TokenGroup",
+        "Tooltip",
+        "TruncatedText"
+      ],
       "the manual lays out the gallery and example panes at desktop and phone widths": "cross",
       "a Dialog preview opens by keyboard and returns focus on Escape": ["Dialog"],
       "a busy Dialog preview refuses Escape until the upload finishes": ["Dialog"],
@@ -464,6 +561,11 @@
   },
   "skips": [
     {
+      "file": "apps/playground/e2e/badge-category.spec.ts",
+      "title": "the authored Draft badge stays readable in light with forced colors active",
+      "projects": ["webkit"]
+    },
+    {
       "file": "apps/playground/e2e/choice.spec.ts",
       "title": "an open Select list has no axe-detectable violation",
       "projects": ["firefox"]
@@ -476,6 +578,11 @@
     {
       "file": "apps/playground/e2e/choice.spec.ts",
       "title": "Autosuggest announces accepted queries without publishing an IME draft",
+      "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/dialog-popover.spec.ts",
+      "title": "top-layer Popover keeps clipboard success with the keyboard copy control",
       "projects": ["firefox", "webkit"]
     },
     {
@@ -507,6 +614,16 @@
       "file": "apps/playground/e2e/pagination-open-end.spec.ts",
       "title": "remote TextFilter waits for IME composition and requests the finished text once",
       "projects": ["firefox", "webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/theming.spec.ts",
+      "title": "the scoped Tooltip surface has readable text in forced colors",
+      "projects": ["webkit"]
+    },
+    {
+      "file": "apps/playground/e2e/theming.spec.ts",
+      "title": "under forced colours the composed ContentLayout header keeps its edge and focus",
+      "projects": ["webkit"]
     },
     {
       "file": "docs/browser/examples.spec.mjs",

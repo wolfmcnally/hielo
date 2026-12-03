@@ -3,11 +3,17 @@ import { describe, expect, it } from 'vitest';
 import {
   addMonths,
   clampDate,
+  format12HourTime,
+  formatDateInputDisplay,
+  getDayPeriods,
+  getLocalizedDateFormatter,
   inDomain,
   monthWeeks,
   parseDate,
+  parseDateInput,
   parseMonth,
   parseTime,
+  parseTimeInput,
   validDurations,
 } from '../src/lib/date/date.js';
 
@@ -88,5 +94,155 @@ describe('plain dates and times', () => {
         { amount: 1.5, unit: 'hour' },
       ]),
     ).toEqual([{ amount: 7, unit: 'day' }]);
+  });
+});
+
+describe('localized date and time input parsing', () => {
+  it('parses ISO, slashed, full-width ASCII, and long-localized dates and months', () => {
+    const enDay = getLocalizedDateFormatter('en-US', false);
+    const deDay = getLocalizedDateFormatter('de-DE', false);
+    const jaMonth = getLocalizedDateFormatter('ja-JP', true);
+
+    expect(parseDateInput('２０２６－０３－０５', { monthOnly: false, editFormat: 'iso' })).toBe(
+      '2026-03-05',
+    );
+    for (const invalid of [
+      '２０２６－０２－３０',
+      '２０２６／３／５',
+      '３－５－２０２６',
+      '２０２６－③－５',
+    ]) {
+      expect(parseDateInput(invalid, { monthOnly: false, editFormat: 'iso' }), invalid).toBeNull();
+    }
+    expect(parseDateInput('2026/03/05', { monthOnly: false, editFormat: 'slashed' })).toBe(
+      '2026-03-05',
+    );
+    expect(
+      parseDateInput('２０２６／０３／０５', { monthOnly: false, editFormat: 'slashed' }),
+    ).toBe('2026-03-05');
+    expect(parseDateInput('2026/03-05', { monthOnly: false, editFormat: 'slashed' })).toBeNull();
+    expect(parseDateInput('2026/03/05', { monthOnly: false, editFormat: 'iso' })).toBeNull();
+    expect(
+      parseDateInput(enDay.format('2026-03-05'), {
+        monthOnly: false,
+        editFormat: 'iso',
+        localized: enDay,
+      }),
+    ).toBe('2026-03-05');
+    expect(
+      parseDateInput(deDay.format('2026-03-05'), {
+        monthOnly: false,
+        editFormat: 'iso',
+        localized: deDay,
+      }),
+    ).toBe('2026-03-05');
+    expect(
+      parseDateInput(jaMonth.format('2026-03'), {
+        monthOnly: true,
+        editFormat: 'iso',
+        localized: jaMonth,
+      }),
+    ).toBe('2026-03');
+    expect(
+      formatDateInputDisplay('2026-03-05', false, {
+        monthOnly: false,
+        editFormat: 'slashed',
+        localized: enDay,
+      }),
+    ).toBe(enDay.format('2026-03-05'));
+    expect(
+      formatDateInputDisplay('2026-03-05', true, {
+        monthOnly: false,
+        editFormat: 'slashed',
+        localized: enDay,
+      }),
+    ).toBe('2026/03/05');
+    expect(
+      formatDateInputDisplay('not-a-date', false, {
+        monthOnly: false,
+        editFormat: 'slashed',
+        localized: enDay,
+      }),
+    ).toBe('not-a-date');
+  });
+
+  it('parses 24-hour, full-width, English AM/PM, and localized day-period times strictly', () => {
+    const enPeriods = getDayPeriods('en-US');
+    const jaPeriods = getDayPeriods('ja-JP');
+    const esPeriods = getDayPeriods('es-ES');
+
+    expect(parseTimeInput('０９：０５', { acceptDayPeriods: false, dayPeriods: enPeriods })).toBe(
+      '09:05',
+    );
+    expect(
+      parseTimeInput('1:05 PM', { acceptDayPeriods: false, dayPeriods: enPeriods }),
+    ).toBeNull();
+    expect(parseTimeInput('1:05 PM', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '13:05',
+    );
+    expect(parseTimeInput('  1:05\tpM  ', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '13:05',
+    );
+    expect(parseTimeInput('7:04am', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '07:04',
+    );
+    expect(parseTimeInput('12:00 am', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '00:00',
+    );
+    expect(parseTimeInput('12:00pm', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '12:00',
+    );
+    expect(parseTimeInput('１：０５ PM', { acceptDayPeriods: true, dayPeriods: enPeriods })).toBe(
+      '13:05',
+    );
+
+    expect(format12HourTime('13:05', enPeriods)).toBe('1:05 PM');
+    expect(format12HourTime('00:30', enPeriods)).toBe('12:30 AM');
+
+    if (jaPeriods.length === 2) {
+      const jaAfternoon = format12HourTime('13:05', jaPeriods);
+      expect(parseTimeInput(jaAfternoon, { acceptDayPeriods: true, dayPeriods: jaPeriods })).toBe(
+        '13:05',
+      );
+      expect(
+        parseTimeInput('午後１：０５', { acceptDayPeriods: true, dayPeriods: jaPeriods }),
+      ).toBe('13:05');
+      expect(
+        parseTimeInput('１：０５午後', { acceptDayPeriods: true, dayPeriods: jaPeriods }),
+      ).toBeNull();
+      for (const invalid of ['午後１３：０５', '午後１：５', '午 後１：０５']) {
+        expect(
+          parseTimeInput(invalid, { acceptDayPeriods: true, dayPeriods: jaPeriods }),
+          invalid,
+        ).toBeNull();
+      }
+      expect(
+        parseTimeInput('午後１：０５', { acceptDayPeriods: true, dayPeriods: enPeriods }),
+      ).toBeNull();
+    }
+    if (esPeriods.length === 2) {
+      const esAfternoon = format12HourTime('13:05', esPeriods);
+      expect(parseTimeInput(esAfternoon, { acceptDayPeriods: true, dayPeriods: esPeriods })).toBe(
+        '13:05',
+      );
+    }
+
+    for (const invalid of [
+      '２４：００',
+      '９：５',
+      '９：⓪５',
+      '0:15 AM',
+      '13:15 PM',
+      '12:60 PM',
+      '1:05  PM',
+      '1:05\u00a0PM',
+      '1:05 ＰＭ',
+      '1:05 PM!',
+    ]) {
+      expect(
+        parseTimeInput(invalid, { acceptDayPeriods: true, dayPeriods: enPeriods }),
+        invalid,
+      ).toBeNull();
+    }
   });
 });

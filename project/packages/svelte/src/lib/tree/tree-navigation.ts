@@ -64,8 +64,7 @@ export function createTreeNavigation(): TreeNavigation {
       }
       const count = model.count();
       if (keys.key.length === 1) {
-        const labels = Array.from({ length: count }, (_, at) => model.label(at));
-        const found = typeahead.match(keys.key, labels, index);
+        const found = typeahead.matchAt(keys.key, count, (at) => model.label(at), index);
         return found === undefined ? undefined : { kind: 'focus', index: found };
       }
       const result = nextTreeItem({

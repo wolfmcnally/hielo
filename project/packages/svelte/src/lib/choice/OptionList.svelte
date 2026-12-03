@@ -83,8 +83,14 @@
   const prefixes = $derived(indexOptionLabels(flat));
   const keys = createOptionKeys({ typeahead: () => prefixes });
   const activeIndex = $derived(active === undefined ? -1 : (positions.get(active) ?? -1));
+  const selectedValues = $derived.by(() => {
+    if (!multiple) {
+      return undefined;
+    }
+    return new Set<string>(values);
+  });
   const isSelected = (candidate: string) =>
-    multiple ? values.includes(candidate) : candidate === value;
+    multiple ? selectedValues!.has(candidate) : candidate === value;
 
   function selectedIndex(): number {
     const chosen = multiple
@@ -167,6 +173,7 @@
     bind:this={listbox}
     {id}
     {entries}
+    {flat}
     {optionContent}
     {multiple}
     {isSelected}

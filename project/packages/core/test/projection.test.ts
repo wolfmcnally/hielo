@@ -159,4 +159,52 @@ describe('row expansion facts', () => {
       ['notes', false, false],
     ]);
   });
+
+  it('skips searchable normalization when only a structured filter is active and caches sort keys', () => {
+    let searchableCalls = 0;
+    let sortValueCalls = 0;
+    const result = projectCollection({
+      records,
+      query: {
+        filter: { kind: 'compare', property: 'name', operator: '!=', value: 'empty' },
+        sort: [{ columnId: 'name', direction: 'asc' }],
+      },
+      expanded: new Set(),
+      access: {
+        searchable: (value) => {
+          searchableCalls += 1;
+          return [value.name];
+        },
+        property: (value, property) => (property === 'name' ? value.name : undefined),
+      },
+      columns: {
+        name: {
+          value: (value) => {
+            sortValueCalls += 1;
+            return value.name;
+          },
+        },
+      },
+    });
+    expect(searchableCalls).toBe(0);
+    expect(sortValueCalls).toBeLessThanOrEqual(records.length);
+    expect(result.rows.map((row) => row.record.id)).toEqual(['docs', 'notes', 'readme', 'leaf']);
+
+    let unsortedCalls = 0;
+    projectCollection({
+      records,
+      query: {},
+      expanded: new Set(),
+      access: { searchable: (value) => [value.name], property: () => undefined },
+      columns: {
+        name: {
+          value: (value) => {
+            unsortedCalls += 1;
+            return value.name;
+          },
+        },
+      },
+    });
+    expect(unsortedCalls).toBe(0);
+  });
 });

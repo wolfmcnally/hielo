@@ -268,6 +268,12 @@
       void focusAt((place) => `[data-reorder="${place}"]`, now);
     },
   });
+  $effect(() => () => drag.dispose());
+  $effect(() => {
+    if (!open) {
+      drag.dispose();
+    }
+  });
 
   // Keyboard dragging on the same handle: Space or Enter picks up and drops, Up and Down move,
   // Escape puts the column back.

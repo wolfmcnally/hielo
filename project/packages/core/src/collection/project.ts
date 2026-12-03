@@ -1,12 +1,12 @@
 import type { FilterAccess } from '../filter/evaluate.js';
-import { evaluateFilter } from '../filter/evaluate.js';
+import { evaluateFilterWith, prepareFilter } from '../filter/evaluate.js';
 import { matchesTokens, searchTokens } from '../filter/text.js';
 import type { HierarchyViolation } from '../model/hierarchy.js';
 import { validateHierarchy } from '../model/hierarchy.js';
 import type { CollectionQuery } from '../model/query.js';
 import type { ResourceId, ResourceRecord } from '../model/resource.js';
 import type { SortColumn } from '../sort/compare.js';
-import { createComparator } from '../sort/compare.js';
+import { createCachedRecordComparator } from '../sort/compare.js';
 
 /** Everything a local projection needs. `expanded` is the user's expansion; it is only read. */
 export interface ProjectionInput<T> {
@@ -90,12 +90,12 @@ export function projectCollection<T>(input: ProjectionInput<T>): Projection<T> {
 
   const tokens = searchTokens(query.text ?? '');
   const filtering = tokens.length > 0 || query.filter !== undefined;
+  const preparedFilter = query.filter === undefined ? undefined : prepareFilter(query.filter);
   const matches = (record: ResourceRecord<T>) =>
-    matchesTokens(tokens, access.searchable(record.value)) &&
-    (query.filter === undefined || evaluateFilter(query.filter, record.value, access));
-  const compareValues = createComparator(query.sort ?? [], columns);
-  const compareRecords = (a: ResourceRecord<T>, b: ResourceRecord<T>) =>
-    compareValues(a.value, b.value);
+    (tokens.length === 0 || matchesTokens(tokens, access.searchable(record.value))) &&
+    (query.filter === undefined ||
+      evaluateFilterWith(query.filter, record.value, access, preparedFilter));
+  const compareRecords = createCachedRecordComparator(query.sort ?? [], columns);
 
   // Post-order without recursion: a record is kept when it matches or a kept child leads to a
   // match; each kept record's kept children are sorted once.
@@ -115,12 +115,16 @@ export function projectCollection<T>(input: ProjectionInput<T>): Projection<T> {
     own.set(record.id, !filtering || matches(record));
     const keptChildren = (children.get(record.id) ?? []).filter((child) => kept.has(child.id));
     if (own.get(record.id) === true || keptChildren.length > 0) {
-      kept.set(record.id, keptChildren.sort(compareRecords));
+      if (compareRecords !== undefined && keptChildren.length > 1) {
+        keptChildren.sort(compareRecords);
+      }
+      kept.set(record.id, keptChildren);
     }
   }
-  const roots = (children.get(undefined) ?? [])
-    .filter((record) => kept.has(record.id))
-    .sort(compareRecords);
+  const roots = (children.get(undefined) ?? []).filter((record) => kept.has(record.id));
+  if (compareRecords !== undefined && roots.length > 1) {
+    roots.sort(compareRecords);
+  }
 
   const size = page === undefined ? Math.max(roots.length, 1) : integer(page.size, 'size', 1);
   const pageCount = Math.max(1, Math.ceil(roots.length / size));

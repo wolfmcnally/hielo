@@ -117,6 +117,9 @@ export function checkQuery(query: CollectionQuery, capabilities: SourceCapabilit
 }
 
 function sortsEqual(a: readonly SortRule[] = [], b: readonly SortRule[] = []): boolean {
+  if (a === b) {
+    return true;
+  }
   return (
     a.length === b.length &&
     a.every((rule, i) => rule.columnId === b[i]!.columnId && rule.direction === b[i]!.direction)
@@ -189,6 +192,10 @@ export function createRequestCoordinator<T>(
   let changed = false;
   // Continuations asked for while suspended, started on resume if still eligible.
   const deferredMore = new Set<ResourceId>();
+  // Lazily-built placement index across current targets for the active query; invalidated on
+  // query changes and invalidations so steady-state settlements avoid O(N) full scans.
+  let cachedPlacements: Map<ResourceId, Key> | undefined;
+  let hasHistorical = false;
 
   function build(): CoordinatorState<T> {
     const children = new Map<ResourceId, TargetState<T>>();
@@ -277,18 +284,22 @@ export function createRequestCoordinator<T>(
     );
   }
 
-  // Where each id sits in the current tree (its target's key), across current targets but
-  // `except`. Historical placements from an earlier query or an invalidated list do not count.
-  function placements(except: Key): Map<ResourceId, ResourceId | undefined> {
-    const parents = new Map<ResourceId, ResourceId | undefined>();
+  // Where each id sits in the current tree (its owning target key), across all current targets.
+  // Historical placements from an earlier query or an invalidated list do not count.
+  function currentPlacements(): Map<ResourceId, Key> {
+    if (cachedPlacements !== undefined) {
+      return cachedPlacements;
+    }
+    const owners = new Map<ResourceId, Key>();
     for (const [key, target] of entries) {
-      if (key !== except && current(key, target.state)) {
+      if (current(key, target.state)) {
         for (const record of target.state.items) {
-          parents.set(record.id, key === ROOTS ? undefined : key);
+          owners.set(record.id, key);
         }
       }
     }
-    return parents;
+    cachedPlacements = owners;
+    return owners;
   }
 
   // Keeps the first occurrence of each id and drops any id that a current target already holds,
@@ -299,20 +310,26 @@ export function createRequestCoordinator<T>(
     incoming: readonly ResourceRecord<T>[],
     kept: readonly ResourceRecord<T>[],
   ): { items: ResourceRecord<T>[]; dropped: ResourceId[] } {
-    const placed = placements(key);
-    const elsewhere = new Set(placed.keys());
+    const owners = currentPlacements();
     const ancestors = new Set<ResourceId>();
-    for (let id = key === ROOTS ? undefined : key; id !== undefined; id = placed.get(id)) {
+    for (let id = key === ROOTS ? undefined : key; id !== undefined;) {
       if (ancestors.has(id)) {
         break;
       }
       ancestors.add(id);
+      const owner = owners.get(id);
+      id = owner === undefined || owner === ROOTS || owner === key ? undefined : owner;
     }
     const seen = new Set(kept.map((record) => record.id));
     const items = [...kept];
     const dropped: ResourceId[] = [];
     for (const record of incoming) {
-      if (seen.has(record.id) || elsewhere.has(record.id) || ancestors.has(record.id)) {
+      const owner = owners.get(record.id);
+      if (
+        seen.has(record.id) ||
+        (owner !== undefined && owner !== key) ||
+        ancestors.has(record.id)
+      ) {
         dropped.push(record.id);
       } else {
         seen.add(record.id);
@@ -328,13 +345,21 @@ export function createRequestCoordinator<T>(
     retire(target, true, true);
     if (target.state.itemsQuery !== undefined && target.state.invalidated !== true) {
       set(target, { ...target.state, invalidated: true });
+      cachedPlacements = undefined;
+      if (target.state.items.length > 0) {
+        hasHistorical = true;
+      }
     }
   }
 
   // A fresh page owns its ids: remove them from historical lists, so an outdated copy of a
   // moved resource is neither shown nor selectable under its old parent.
   function prune(key: Key, items: readonly ResourceRecord<T>[]): void {
+    if (!hasHistorical || items.length === 0) {
+      return;
+    }
     const fresh = new Set(items.map((record) => record.id));
+    let remainingHistorical = false;
     for (const [other, target] of entries) {
       if (other !== key && !current(other, target.state)) {
         const kept = target.state.items.filter((record) => !fresh.has(record.id));
@@ -350,8 +375,12 @@ export function createRequestCoordinator<T>(
             };
           }
         }
+        if (kept.length > 0) {
+          remainingHistorical = true;
+        }
       }
     }
+    hasHistorical = remainingHistorical;
   }
 
   function scope(): CollectionQuery {
@@ -436,6 +465,18 @@ export function createRequestCoordinator<T>(
             stale: false,
             dropped: continuation ? [...settled.dropped, ...dropped] : dropped,
           });
+          if (cachedPlacements !== undefined) {
+            if (!continuation) {
+              for (const old of settled.items) {
+                if (cachedPlacements.get(old.id) === key) {
+                  cachedPlacements.delete(old.id);
+                }
+              }
+            }
+            for (const record of items) {
+              cachedPlacements.set(record.id, key);
+            }
+          }
           prune(key, items);
           if (key === ROOTS) {
             revision += 1;
@@ -514,6 +555,8 @@ export function createRequestCoordinator<T>(
       const pageOnly = scopesEqual(next, query);
       batch(() => {
         query = cloneQuery(next);
+        cachedPlacements = undefined;
+        hasHistorical = true;
         changed = true;
         for (const [key, target] of entries) {
           if (key === ROOTS || !pageOnly) {
@@ -684,6 +727,7 @@ export function createRequestCoordinator<T>(
       snapshot = build();
       listeners.clear();
       deferredMore.clear();
+      cachedPlacements = undefined;
       for (const handle of aborting) {
         handle.abort();
       }

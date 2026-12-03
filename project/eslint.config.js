@@ -11,7 +11,16 @@ const FORBIDDEN_IN_CORE_MESSAGE =
   '@wolfmcnally/hielo-core must not import Svelte, React, Cloudscape or hielo.';
 
 export default defineConfig(
-  { ignores: ['**/dist/', '**/node_modules/', '**/.svelte-kit/', 'docs/'] },
+  {
+    ignores: [
+      '**/dist/',
+      '**/node_modules/',
+      '**/.svelte-kit/',
+      'docs/src/',
+      'docs/book/',
+      'docs/mdbook-admonish.css',
+    ],
+  },
   js.configs.recommended,
   ts.configs.recommended,
   svelte.configs.recommended,
@@ -42,7 +51,14 @@ export default defineConfig(
     },
   },
   {
-    files: ['packages/svelte/**', 'apps/**'],
+    files: [
+      'packages/svelte/**',
+      'apps/**',
+      'docs/examples/live.mjs',
+      'docs/examples/locale/**',
+      'docs/theme/**',
+      'docs/browser/**',
+    ],
     languageOptions: { globals: { ...globals.browser } },
   },
   {

@@ -1,8 +1,9 @@
 // The one set of rules for moving and reordering resources, shared by the Move dialog and by
 // dragging in the tree and the hierarchical table, so the two paths can never disagree.
-import { validateMove, validatePlacement } from '@wolfmcnally/hielo-core';
+import { createMoveIndex, validateMove, validatePlacement } from '@wolfmcnally/hielo-core';
 import type {
   CollectionPage,
+  MoveIndex,
   MoveRefusal,
   Placement,
   ResourceId,
@@ -151,11 +152,13 @@ export function moveRefusal<T>(
   rules: MoveRules<T>,
   reasons: Reasons,
   destinations: ReadonlySet<ResourceId> = destinationIds(records, rules.isDestination),
+  index?: MoveIndex,
 ): string | undefined {
   if (target !== null && !destinations.has(target)) {
     return reasons.notDestination;
   }
-  const refused = validateMove(records, ids, target);
+  const refused =
+    index === undefined ? validateMove(records, ids, target) : index.validateMove(ids, target);
   if (refused !== undefined) {
     return REASONS[refused.kind](reasons);
   }
@@ -170,10 +173,16 @@ export function placementRefusal<T>(
   placement: Placement,
   order: readonly ResourceId[],
   reasons: Reasons,
+  index?: MoveIndex,
 ): string | undefined {
-  const refused = validatePlacement(records, id, placement, order);
+  const refused =
+    index === undefined
+      ? validatePlacement(records, id, placement, order)
+      : index.validatePlacement(id, placement, order);
   return refused === undefined ? undefined : REASONS[refused.kind](reasons);
 }
+
+export { createMoveIndex };
 
 /**
  * The resources a move of the whole selection acts on, read from the hierarchy evidence rather

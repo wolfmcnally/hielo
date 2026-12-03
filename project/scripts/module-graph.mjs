@@ -254,7 +254,8 @@ export function resolveSpecifier(root, from, specifier, alias, production) {
     }
   }
   // A stylesheet is a leaf of the graph, but it must exist: a workspace package's stylesheet
-  // subpath (`@wolfmcnally/hielo/theme.css`) is its source beside the package's entry point.
+  // subpath resolves through its package.json `exports` (`./dist/...` -> source root) or beside
+  // the package's entry point.
   const stylesheet = LEAF_EXTENSIONS.some((extension) => specifier.endsWith(extension));
   const existing = (path) =>
     existsSync(join(root, path)) ? { leaf: true, file: path } : { unresolved: true };
@@ -264,9 +265,34 @@ export function resolveSpecifier(root, from, specifier, alias, production) {
       return { leaf: true };
     }
     const owner = [...alias.keys()].find((name) => specifier.startsWith(`${name}/`));
-    return stylesheet && owner !== undefined
-      ? existing(`${dirname(alias.get(owner))}/${specifier.slice(owner.length + 1)}`)
-      : { unresolved: true };
+    if (stylesheet && owner !== undefined) {
+      const entry = alias.get(owner);
+      const sourceRoot = dirname(entry);
+      const subpath = specifier.slice(owner.length + 1);
+      let dir = sourceRoot;
+      while (dir && dir !== '.') {
+        const manifestPath = join(root, dir, 'package.json');
+        if (existsSync(manifestPath)) {
+          const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+          const exported = manifest.exports?.[`./${subpath}`];
+          const target = typeof exported === 'string' ? exported : exported?.default;
+          if (typeof target === 'string' && target.startsWith('./dist/')) {
+            const mapped = `${sourceRoot}/${target.slice('./dist/'.length)}`;
+            if (existsSync(join(root, mapped))) {
+              return { leaf: true, file: mapped };
+            }
+          }
+          break;
+        }
+        const next = dirname(dir);
+        if (next === dir) {
+          break;
+        }
+        dir = next;
+      }
+      return existing(`${sourceRoot}/${subpath}`);
+    }
+    return { unresolved: true };
   }
   if (stylesheet) {
     return existing(toPosix(join(dirname(from), specifier)));
@@ -367,6 +393,7 @@ export function analyze(root) {
   const production = new Set(files);
   const alias = aliases(root);
   const graph = new Map(files.map((file) => [file, new Set()]));
+  const cssTargets = new Map(files.map((file) => [file, new Set()]));
   const refusals = [];
   let edges = 0;
 
@@ -386,6 +413,12 @@ export function analyze(root) {
         refusals.push(`${at}: @wolfmcnally/hielo-core imports the Svelte package ('${specifier}')`);
       }
       if (target.leaf) {
+        if (
+          target.file !== undefined &&
+          SOURCE_ROOTS.some((sourceRoot) => target.file.startsWith(`${sourceRoot}/`))
+        ) {
+          cssTargets.get(file).add(target.file);
+        }
         continue;
       }
       if (!graph.get(file).has(target.file)) {
@@ -408,6 +441,15 @@ export function analyze(root) {
     for (const target of targets) {
       if (dirname(target) !== from) {
         directories.get(from).add(dirname(target));
+      }
+    }
+    for (const target of cssTargets.get(file)) {
+      const targetDir = dirname(target);
+      if (targetDir !== from && !SOURCE_ROOTS.includes(targetDir)) {
+        if (!directories.has(targetDir)) {
+          directories.set(targetDir, new Set());
+        }
+        directories.get(from).add(targetDir);
       }
     }
   }

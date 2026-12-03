@@ -57,16 +57,47 @@ function compare(operator: Compare['operator'], left: Operand, right: Operand): 
   }
 }
 
-function leaf<T>(expression: FilterExpression, value: T, access: FilterAccess<T>): boolean {
+/** Pre-normalized constant leaf operands for evaluating one filter across many records. */
+export type PreparedFilter = ReadonlyMap<FilterExpression, Operand | readonly string[]>;
+
+/** Pre-computes normalized compare operands and search tokens iteratively (internal helper). */
+export function prepareFilter(expression: FilterExpression): PreparedFilter {
+  const prepared = new Map<FilterExpression, Operand | readonly string[]>();
+  const pending: FilterExpression[] = [expression];
+  while (pending.length > 0) {
+    const node = pending.pop()!;
+    if (prepared.has(node)) {
+      continue;
+    }
+    if (node.kind === 'text') {
+      prepared.set(node, searchTokens(node.text));
+    } else if (node.kind === 'compare') {
+      prepared.set(node, operand(node.value));
+    } else if (node.kind === 'not') {
+      pending.push(node.operand);
+    } else {
+      for (const child of node.operands) {
+        pending.push(child);
+      }
+    }
+  }
+  return prepared;
+}
+
+function leaf<T>(
+  expression: FilterExpression,
+  value: T,
+  access: FilterAccess<T>,
+  prepared?: PreparedFilter,
+): boolean {
   if (expression.kind === 'text') {
-    return matchesTokens(searchTokens(expression.text), access.searchable(value));
+    const tokens =
+      (prepared?.get(expression) as readonly string[] | undefined) ?? searchTokens(expression.text);
+    return tokens.length === 0 || matchesTokens(tokens, access.searchable(value));
   }
   const node = expression as Compare;
-  return compare(
-    node.operator,
-    operand(access.property(value, node.property)),
-    operand(node.value),
-  );
+  const right = prepared?.has(node) ? (prepared.get(node) as Operand) : operand(node.value);
+  return compare(node.operator, operand(access.property(value, node.property)), right);
 }
 
 interface Frame {
@@ -88,6 +119,16 @@ export function evaluateFilter<T>(
   value: T,
   access: FilterAccess<T>,
 ): boolean {
+  return evaluateFilterWith(expression, value, access);
+}
+
+/** Evaluates a filter using pre-normalized constant leaf operands (internal helper). */
+export function evaluateFilterWith<T>(
+  expression: FilterExpression,
+  value: T,
+  access: FilterAccess<T>,
+  prepared?: PreparedFilter,
+): boolean {
   const stack: Frame[] = [{ node: expression, next: 0 }];
   let result = false;
   let returning = false;
@@ -95,7 +136,7 @@ export function evaluateFilter<T>(
     const frame = stack[stack.length - 1]!;
     const { node } = frame;
     if (node.kind === 'text' || node.kind === 'compare') {
-      result = leaf(node, value, access);
+      result = leaf(node, value, access, prepared);
       returning = true;
       stack.pop();
       continue;
@@ -141,8 +182,11 @@ export function filterEquals(
   a: FilterExpression | undefined,
   b: FilterExpression | undefined,
 ): boolean {
+  if (a === b) {
+    return true;
+  }
   if (a === undefined || b === undefined) {
-    return a === b;
+    return false;
   }
   const pairs: [FilterExpression, FilterExpression][] = [[a, b]];
   while (pairs.length > 0) {

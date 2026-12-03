@@ -295,6 +295,29 @@ describe('the import-graph check', () => {
     expect(status).toBe(1);
   });
 
+  it('refuses a directory cycle closed through an intra-package stylesheet import', () => {
+    const { status, output } = graph({
+      [`${SVELTE_LIB}/state/style.css`]: '.a {}\n',
+      [`${SVELTE_LIB}/state/use.ts`]: "import { t } from '../table/t.js';\nexport const u = t;\n",
+      [`${SVELTE_LIB}/table/t.ts`]: "import '../state/style.css';\nexport const t = 1;\n",
+    });
+    expect(output).toContain(`${SVELTE_LIB}/state <-> ${SVELTE_LIB}/table`);
+    expect(status).toBe(1);
+  });
+
+  it('resolves a workspace stylesheet subpath via package.json exports', () => {
+    const { status } = graph({
+      'packages/svelte/package.json': JSON.stringify({
+        name: '@wolfmcnally/hielo',
+        exports: { './layout.css': { default: './dist/layout/layout.css' } },
+      }),
+      [`${SVELTE_LIB}/layout/layout.css`]: '.hielo-box {}\n',
+      [`${SVELTE_LIB}/table/Table.svelte`]:
+        "<script lang=\"ts\">\n  import '@wolfmcnally/hielo/layout.css';\n  import { state } from '../state/index.js';\n</script>\n<p>{state}</p>\n",
+    });
+    expect(status).toBe(0);
+  });
+
   it('passes this workspace', () => {
     const result = spawnSync(process.execPath, [script], { encoding: 'utf8' });
     expect(result.stdout).toMatch(/^MODULE GRAPH PASS/);

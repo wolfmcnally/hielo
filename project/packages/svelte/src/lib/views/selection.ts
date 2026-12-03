@@ -68,16 +68,23 @@ export interface PageSelection {
 }
 
 export function pageSelection<T>(collection: ResourceCollection<T>): PageSelection {
-  const selectable = collection.rows.filter(
-    (row) => !row.stale && !collection.isDisabled(row.record.id),
-  );
-  const selected = selectable.filter((row) => collection.selection.selected.has(row.record.id));
-  const all = selectable.length > 0 && selected.length === selectable.length;
+  let selectable = 0;
+  let selected = 0;
+  const chosen = collection.selection.selected;
+  for (const row of collection.rows) {
+    if (!row.stale && !collection.isDisabled(row.record.id)) {
+      selectable += 1;
+      if (chosen.has(row.record.id)) {
+        selected += 1;
+      }
+    }
+  }
+  const all = selectable > 0 && selected === selectable;
   return {
-    selectable: selectable.length,
-    selected: selected.length,
+    selectable,
+    selected,
     checked: all,
-    indeterminate: selected.length > 0 && !all,
+    indeterminate: selected > 0 && !all,
     toggle: () => (all ? collection.deselectPage() : collection.selectPage()),
   };
 }

@@ -27,7 +27,10 @@ function localized(source, defaults, shared = {}) {
 ${copy}
   });
 `;
-  const result = source.replace("from '@wolfmcnally/hielo';\n", (line) => line + '\n' + declarations);
+  const result = source.replace(
+    "from '@wolfmcnally/hielo';\n",
+    (line) => line + '\n' + declarations,
+  );
   sourceLabels.set(result, { keys, shared });
   return result;
 }
@@ -70,7 +73,8 @@ function validatedDateField(variant, props) {
   );
 }
 
-const containerPicture = '  const picture =\n    \'data:image/svg+xml,\' +\n    encodeURIComponent(\n      \'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2f6f5e"/><circle cx="100" cy="110" r="45" fill="#f2d5b8"/></svg>\',\n    );';
+const containerPicture =
+  '  const picture =\n    \'data:image/svg+xml,\' +\n    encodeURIComponent(\n      \'<svg xmlns="http://www.w3.org/2000/svg" width="200" height="300"><rect width="200" height="300" fill="#2f6f5e"/><circle cx="100" cy="110" r="45" fill="#f2d5b8"/></svg>\',\n    );';
 
 const docs = {
   Alert: component('Surface a message that applies to the current view.', {
@@ -88,7 +92,7 @@ const docs = {
     Picture: example(
       'Avatar',
       '<Avatar src={portrait} initials="AL" ariaLabel="Ada Li" />',
-      "  const portrait =\n    'data:image/svg+xml,' +\n    encodeURIComponent(\n      '<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"32\" height=\"40\"><rect width=\"32\" height=\"40\" fill=\"#2f6f5e\"/><circle cx=\"16\" cy=\"16\" r=\"7\" fill=\"#f2d5b8\"/><path d=\"M3 40a13 12 0 0 1 26 0z\" fill=\"#f2d5b8\"/></svg>',\n    );",
+      '  const portrait =\n    \'data:image/svg+xml,\' +\n    encodeURIComponent(\n      \'<svg xmlns="http://www.w3.org/2000/svg" width="32" height="40"><rect width="32" height="40" fill="#2f6f5e"/><circle cx="16" cy="16" r="7" fill="#f2d5b8"/><path d="M3 40a13 12 0 0 1 26 0z" fill="#f2d5b8"/></svg>\',\n    );',
     ),
   }),
   Badge: component('Mark an item with a short status or category.', {
@@ -356,7 +360,10 @@ const docs = {
     ),
   ),
   CopyToClipboard: component('Copy a value such as a resource ID to the clipboard.', {
-    Inline: example('CopyToClipboard', '<CopyToClipboard variant="inline" text="wx:station:042" />'),
+    Inline: example(
+      'CopyToClipboard',
+      '<CopyToClipboard variant="inline" text="wx:station:042" />',
+    ),
     Button: localized(
       example(
         'CopyToClipboard, type CopyToClipboardProps',
@@ -646,7 +653,14 @@ const docs = {
 
   const pin = { kind: 'path', d: 'M5 2h6v2l-1 1v3l2 2v1H4v-1l2-2V5L5 4V2zM8 11v3' } as const;`,
       ),
-      { backup: 'Daily backup complete', verified: 'Archive verified', approval: 'Deletion awaiting approval', review: 'Retention review due', pin: 'Pin backup report', exported: 'Export complete' },
+      {
+        backup: 'Daily backup complete',
+        verified: 'Archive verified',
+        approval: 'Deletion awaiting approval',
+        review: 'Retention review due',
+        pin: 'Pin backup report',
+        exported: 'Export complete',
+      },
     ),
   }),
   Link: component('Navigate to another location with a recognizable text affordance.', {
@@ -1037,8 +1051,15 @@ const docs = {
     description.get(locale ?? parentLocale.locale) === germanDescription ? 'de-DE' : 'en-US',
   );`,
       ),
-      { descriptionLocale: 'Description locale', currentLocale: 'Current locale', refresh: 'Refresh' },
-      { currentLocale: 'primitives.truncatedText.currentLocale', refresh: 'manual.Button.With icon.refresh' },
+      {
+        descriptionLocale: 'Description locale',
+        currentLocale: 'Current locale',
+        refresh: 'Refresh',
+      },
+      {
+        currentLocale: 'primitives.truncatedText.currentLocale',
+        refresh: 'manual.Button.With icon.refresh',
+      },
     ),
     'Escape callback': localized(
       example(
@@ -1050,7 +1071,11 @@ const docs = {
         `  const locale = useHieloLocale();
   let dismissals = $state(0);`,
       ),
-      { description: 'Refresh the resource list', refresh: 'Refresh', dismissed: 'Escape dismissed the tooltip {count} times' },
+      {
+        description: 'Refresh the resource list',
+        refresh: 'Refresh',
+        dismissed: 'Escape dismissed the tooltip {count} times',
+      },
       { refresh: 'manual.Button.With icon.refresh' },
     ),
     'Separate positioning anchor': localized(
@@ -1068,7 +1093,11 @@ const docs = {
 </div>`,
         '  let preview = $state<HTMLElement>();',
       ),
-      { preview: 'Resource preview', description: 'Shows the resource before saving', help: 'Preview help' },
+      {
+        preview: 'Resource preview',
+        description: 'Shows the resource before saving',
+        help: 'Preview help',
+      },
     ),
     'Live positioning anchor': primitives('Tooltip'),
   }),
@@ -1088,7 +1117,11 @@ const docs = {
       },
     ),
     'Custom empty text': localized(
-      field('Autosuggest', '{options} emptyText={copy.empty} placeholder={copy.placeholder}', selection),
+      field(
+        'Autosuggest',
+        '{options} emptyText={copy.empty} placeholder={copy.placeholder}',
+        selection,
+      ),
       {
         label: 'Region',
         placeholder: 'Start typing',
@@ -1249,18 +1282,18 @@ const docs = {
   }),
   Form: component('Group fields, submit actions, and form-level feedback.', {
     Default: localized(
-        example(
-          'Button, Form, FormField, Header, Input',
-          `<Form aria-labelledby="report-heading" onsubmit={(event) => { event.preventDefault(); saved = true; }}>
+      example(
+        'Button, Form, FormField, Header, Input',
+        `<Form aria-labelledby="report-heading" onsubmit={(event) => { event.preventDefault(); saved = true; }}>
   {#snippet header()}<Header level={3} headingId="report-heading">{copy.reportName}</Header>{/snippet}
   <FormField label={copy.reportName}><Input name="name" required /></FormField>
   {#snippet actions()}<Button type="submit" variant="primary">{copy.save}</Button>{/snippet}
 </Form>
 <p aria-live="polite">{saved ? copy.saved : ''}</p>`,
-          '  let saved = $state(false);',
-        ),
-        { reportName: 'Report name', save: 'Save', saved: 'Report saved.' },
+        '  let saved = $state(false);',
       ),
+      { reportName: 'Report name', save: 'Save', saved: 'Report saved.' },
+    ),
     'Submission blocked': localized(
       example(
         'Button, Form, FormField, Input',
@@ -1310,7 +1343,13 @@ const docs = {
   {/snippet}
 </FormField>`,
       ),
-      { folder: 'Archive folder', storage: 'Where the scheduled report is stored.', noSlashes: 'Use a folder name without slashes.', prefix: 'File prefix', beforeDate: 'Added before the date in each filename.' },
+      {
+        folder: 'Archive folder',
+        storage: 'Where the scheduled report is stored.',
+        noSlashes: 'Use a folder name without slashes.',
+        prefix: 'File prefix',
+        beforeDate: 'Added before the date in each filename.',
+      },
     ),
   }),
   Input: component('Collect a single line of text.', {
@@ -1364,7 +1403,11 @@ const docs = {
       },
     ),
     Searchable: localized(
-      field('Multiselect', '{options} filtering="auto" enableSelectAll placeholder={copy.placeholder}', selection),
+      field(
+        'Multiselect',
+        '{options} filtering="auto" enableSelectAll placeholder={copy.placeholder}',
+        selection,
+      ),
       {
         label: 'Regions',
         placeholder: 'Find regions',
@@ -1405,8 +1448,21 @@ const docs = {
   ];
   let selected = $state<readonly ChoiceOption[]>(options.slice(0, 2));`,
       ),
-      { label: 'Backup regions', summary: 'Backup destinations: {regions}', reset: 'Reset regions', none: 'None', east: 'US East', west: 'US West', europe: 'Europe' },
-      { none: 'manual.sample.none', east: 'manual.OptionList.Default.east', west: 'manual.OptionList.Default.west', europe: 'manual.OptionList.Default.europe' },
+      {
+        label: 'Backup regions',
+        summary: 'Backup destinations: {regions}',
+        reset: 'Reset regions',
+        none: 'None',
+        east: 'US East',
+        west: 'US West',
+        europe: 'Europe',
+      },
+      {
+        none: 'manual.sample.none',
+        east: 'manual.OptionList.Default.east',
+        west: 'manual.OptionList.Default.west',
+        europe: 'manual.OptionList.Default.europe',
+      },
     ),
   }),
   OptionList: component('Display choices in a standalone keyboard-accessible list.', {
@@ -1475,8 +1531,22 @@ const docs = {
 
   $effect(() => () => clearTimeout(timer));`,
       ),
-      { available: 'Available regions', error: 'The region directory could not be loaded.', fail: 'Simulate failed refresh', chosen: 'Chosen region: {region}', none: 'None', east: 'US East', west: 'US West', europe: 'Europe' },
-      { none: 'manual.sample.none', east: 'manual.OptionList.Default.east', west: 'manual.OptionList.Default.west', europe: 'manual.OptionList.Default.europe' },
+      {
+        available: 'Available regions',
+        error: 'The region directory could not be loaded.',
+        fail: 'Simulate failed refresh',
+        chosen: 'Chosen region: {region}',
+        none: 'None',
+        east: 'US East',
+        west: 'US West',
+        europe: 'Europe',
+      },
+      {
+        none: 'manual.sample.none',
+        east: 'manual.OptionList.Default.east',
+        west: 'manual.OptionList.Default.west',
+        europe: 'manual.OptionList.Default.europe',
+      },
     ),
     'Long list': localized(
       example(
@@ -1887,8 +1957,7 @@ const docs = {
   ),
 };
 
-const sampleKeys = (keys) =>
-  Object.fromEntries(keys.map((key) => [key, `manual.sample.${key}`]));
+const sampleKeys = (keys) => Object.fromEntries(keys.map((key) => [key, `manual.sample.${key}`]));
 const sampleRegions = { east: 'US East', west: 'US West' };
 const sampleRegionKeys = {
   east: 'manual.OptionList.Default.east',
@@ -1993,7 +2062,12 @@ ${continuation}      return {
   };
   const targetName = $derived(destination == null ? copy.top : (treeNames[destination] ?? copy.reports));`,
     ),
-    { move: 'Move monthly report', moved: 'Moved to {destination}', top: 'top level', ...treeDefaults },
+    {
+      move: 'Move monthly report',
+      moved: 'Moved to {destination}',
+      top: 'top level',
+      ...treeDefaults,
+    },
     keys,
   );
 }
@@ -2022,7 +2096,13 @@ const composition = (grid) =>
   </TableBody>
 </TableRoot>`,
     ),
-    { reports: 'Reports', name: 'Name', status: 'Status', ready: 'Ready', monthly: 'Monthly report' },
+    {
+      reports: 'Reports',
+      name: 'Name',
+      status: 'Status',
+      ready: 'Ready',
+      monthly: 'Monthly report',
+    },
     { monthly: 'manual.ItemCard.Default.title' },
   );
 
@@ -2105,7 +2185,14 @@ const windowedRows = localized(
     };
   }));`,
   ),
-  { reports: 'Reports', name: 'Name', status: 'Status', ready: 'Ready', running: 'Running', reportNumber: 'Report {number}' },
+  {
+    reports: 'Reports',
+    name: 'Name',
+    status: 'Status',
+    ready: 'Ready',
+    running: 'Running',
+    reportNumber: 'Report {number}',
+  },
   sampleKeys(['reportNumber']),
 );
 
@@ -2449,7 +2536,10 @@ export const catalog = {
         `<ResourceTree label={copy.files} {records} {access} itemLabel={(record) => treeNames[record.id] ?? record.value} selection={{ mode: 'multiple' }} {actions} {onAction} />
 <p aria-live="polite">{result}</p>`,
         tree +
-          '\n' + treeLabels + '\n' + treeAccess +
+          '\n' +
+          treeLabels +
+          '\n' +
+          treeAccess +
           `
   const actions = $derived([
     { id: 'share', label: copy.share, placement: 'both' as const },
@@ -2466,7 +2556,13 @@ export const catalog = {
     done = event;
   };`,
       ),
-      { files: 'Files', share: 'Share', copyLink: 'Copy link', result: '{action}: {items}', ...treeDefaults },
+      {
+        files: 'Files',
+        share: 'Share',
+        copyLink: 'Copy link',
+        result: '{action}: {items}',
+        ...treeDefaults,
+      },
       treeKeys,
     ),
     'Inline create': localized(
@@ -2482,7 +2578,9 @@ export const catalog = {
     { id: 'archive', value: 'Archive' },
   ]);
 ` +
-          treeLabels + '\n' + treeAccess +
+          treeLabels +
+          '\n' +
+          treeAccess +
           `
   let tree = $state<{ startCreate(parent?: ResourceId | null): boolean }>();
   let next = 0;
@@ -2499,7 +2597,12 @@ export const catalog = {
     },
   };`,
       ),
-      { files: 'Files', newFolder: 'New folder', exists: '{value} already exists here', ...treeDefaults },
+      {
+        files: 'Files',
+        newFolder: 'New folder',
+        exists: '{value} already exists here',
+        ...treeDefaults,
+      },
       treeKeys,
     ),
   }),
@@ -2596,7 +2699,13 @@ export const catalog = {
         '',
         false,
       ),
-      { search: 'Search reports', reports: 'Reports', name: 'Name', region: 'Region', ...reportDefaults },
+      {
+        search: 'Search reports',
+        reports: 'Reports',
+        name: 'Name',
+        region: 'Region',
+        ...reportDefaults,
+      },
       reportKeys,
     ),
   ),

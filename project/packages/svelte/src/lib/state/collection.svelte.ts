@@ -598,7 +598,14 @@ export function createResourceCollection<T>(
     }
     return groupedRecords ?? provenance.records;
   });
-  const eligibleIds = $derived(copyIds(eligibleRecords.map((record) => record.id)));
+  const eligibleIds = $derived.by((): ReadonlySet<ResourceId> => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot set rebuilt from eligibleRecords
+    const ids = new Set<ResourceId>();
+    for (const record of eligibleRecords) {
+      ids.add(record.id);
+    }
+    return ids;
+  });
   const recordIndex = $derived(
     indexRecords(local === undefined ? loadedRecords() : local.records()),
   );
@@ -612,15 +619,19 @@ export function createResourceCollection<T>(
 
   // Local parents: the records some other record names as its parent. Complete local data
   // shows children it has, so a record without any is a leaf whatever its `hasChildren`.
-  const localParents = $derived(
-    local === undefined
-      ? NO_IDS
-      : copyIds(
-          local
-            .records()
-            .flatMap((record) => (record.parentId === undefined ? [] : [record.parentId])),
-        ),
-  );
+  const localParents = $derived.by((): ReadonlySet<ResourceId> => {
+    if (local === undefined) {
+      return NO_IDS;
+    }
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot set rebuilt from local records
+    const parents = new Set<ResourceId>();
+    for (const record of local.records()) {
+      if (record.parentId !== undefined) {
+        parents.add(record.parentId);
+      }
+    }
+    return parents;
+  });
   // Classifications use flat local records after the accepted filter, sort and resource page.
   // They do not inherit the hierarchy semantics of the records or depend on rendered rows.
   const classifiedPage = $derived.by(() => {
@@ -1418,6 +1429,38 @@ export function createResourceCollection<T>(
           retry: (key) => synced(() => groupedCoordinator.retryGroup(key)),
         };
 
+  const counts = $derived.by((): CollectionCounts => {
+    if (groupedView !== undefined) {
+      const count = groupedView.root?.matchingGroupCount;
+      const pageCount = remotePageCount();
+      return {
+        ...(count === undefined ? {} : { matchingGroupCount: count }),
+        ...(pageCount === undefined ? {} : { pageCount }),
+      };
+    }
+    if (projection !== undefined && local !== undefined) {
+      return {
+        rootCount: projection.rootCount,
+        pageCount: projection.pageCount,
+        matchingCount: projection.matchingCount,
+        totalCount: local.records().length,
+      };
+    }
+    if (
+      roots?.itemsQuery === undefined ||
+      queryError !== undefined ||
+      !scopesEqual(roots.itemsQuery, effective)
+    ) {
+      return {};
+    }
+    const pageCount = remotePageCount();
+    return {
+      ...(roots.totalCount === undefined ? {} : { totalCount: roots.totalCount }),
+      ...(roots.matchingCount === undefined ? {} : { matchingCount: roots.matchingCount }),
+      ...(pageCount === undefined ? {} : { pageCount }),
+    };
+  });
+
   return {
     kind: local === undefined ? 'remote' : 'local',
     policy,
@@ -1482,35 +1525,7 @@ export function createResourceCollection<T>(
       return roots?.itemsQuery !== undefined && !rootsOnPage;
     },
     get counts(): CollectionCounts {
-      if (groupedView !== undefined) {
-        const count = groupedView.root?.matchingGroupCount;
-        const pageCount = remotePageCount();
-        return {
-          ...(count === undefined ? {} : { matchingGroupCount: count }),
-          ...(pageCount === undefined ? {} : { pageCount }),
-        };
-      }
-      if (projection !== undefined && local !== undefined) {
-        return {
-          rootCount: projection.rootCount,
-          pageCount: projection.pageCount,
-          matchingCount: projection.matchingCount,
-          totalCount: local.records().length,
-        };
-      }
-      if (
-        roots?.itemsQuery === undefined ||
-        queryError !== undefined ||
-        !scopesEqual(roots.itemsQuery, effective)
-      ) {
-        return {};
-      }
-      const pageCount = remotePageCount();
-      return {
-        ...(roots.totalCount === undefined ? {} : { totalCount: roots.totalCount }),
-        ...(roots.matchingCount === undefined ? {} : { matchingCount: roots.matchingCount }),
-        ...(pageCount === undefined ? {} : { pageCount }),
-      };
+      return counts;
     },
     get viewRevision() {
       return groupedView?.revision ?? snapshot?.revision ?? localRevision;
@@ -1627,8 +1642,12 @@ export function createResourceCollection<T>(
     collapseAll,
     toggle(id) {
       // By the displayed state: a revealed branch shows open though it is not in the expansion.
-      const shown = untrack(() => rows.find((row) => row.record.id === id));
-      if (shown?.expanded ?? untrack(() => expandedIds.has(id))) {
+      const isExpanded = untrack(() =>
+        searching
+          ? (rows.find((row) => row.record.id === id)?.expanded ?? expandedIds.has(id))
+          : expandedIds.has(id),
+      );
+      if (isExpanded) {
         collapse(id);
       } else {
         expand(id);

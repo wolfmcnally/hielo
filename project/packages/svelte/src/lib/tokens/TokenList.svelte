@@ -16,6 +16,8 @@
     label: string;
     /** How tokens are arranged. */
     alignment?: 'horizontal' | 'vertical' | undefined;
+    /** Adds space around both the tokens and the show-more toggle. Off by default. */
+    outerPadding?: boolean | undefined;
     /** How many tokens show before the show-more toggle; all when not given. Display only. */
     limit?: number | undefined;
     /** No token can be dismissed. */
@@ -42,6 +44,7 @@
     items,
     label,
     alignment = 'horizontal',
+    outerPadding = false,
     limit,
     disabled = false,
     readonly = false,
@@ -97,7 +100,12 @@
 </script>
 
 <div
-  class={['hielo-token-list', alignment === 'vertical' && 'hielo-token-list--vertical', className]}
+  class={[
+    'hielo-token-list',
+    alignment === 'vertical' && 'hielo-token-list--vertical',
+    outerPadding && 'hielo-token-list--padded',
+    className,
+  ]}
   bind:this={group}
 >
   {#if items.length > 0}
@@ -129,6 +137,10 @@
     gap: var(--hielo-space-2);
     font-family: var(--hielo-font-family);
     font-size: var(--hielo-font-size-2);
+  }
+
+  .hielo-token-list--padded {
+    padding: var(--hielo-space-2);
   }
 
   .hielo-token-list:empty {

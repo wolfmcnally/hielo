@@ -15,6 +15,13 @@ test.beforeEach(async ({ page }) => {
 const renameButton = (page: Page) => page.getByRole('button', { name: 'Rename', exact: true });
 const rename = (page: Page) => page.getByRole('dialog', { name: 'Rename folder' });
 const dismissals = (page: Page) => page.getByTestId('dismissals');
+const settle = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+      ),
+  );
 
 // Arms a listener for a dialog's native close event, which arrives after the dialog hides; the
 // component reports and restores focus from that event. The returned function waits until the
@@ -80,7 +87,7 @@ test('a click on blank space inside does not close the dialog', async ({ page })
   await renameButton(page).click();
   const box = (await rename(page).boundingBox())!;
   await page.mouse.click(box.x + box.width - 6, box.y + box.height / 2);
-  await page.waitForTimeout(100);
+  await settle(page);
   await expect(rename(page)).toBeVisible();
   await expect(dismissals(page)).toHaveText('none');
 });
@@ -243,7 +250,7 @@ for (const [name, reason, attempt] of [
     await note(page).focus();
     await expectFocus(page, 'input:');
     await attempt(page);
-    await page.waitForTimeout(100);
+    await settle(page);
     await expectExport(page, true, nothing, `refused by ${name}`);
     expect(await focusInsideExport(page), 'focus left the refusing dialog').toBe(true);
 
@@ -278,7 +285,7 @@ test('while busy, Enter and Space on the focused close button leave the dialog o
   await expectFocus(page, 'button:Close');
   await page.keyboard.press('Enter');
   await page.keyboard.press('Space');
-  await page.waitForTimeout(100);
+  await settle(page);
   await expectExport(page, true, nothing, 'refused by keyboard');
   await expectFocus(page, 'button:Close');
 });
@@ -324,7 +331,7 @@ test('while busy, requestClose() is refused like Escape', async ({ page }) => {
   await openExport(page);
   await inExport(page, 'Begin export').click();
   await exportDialog(page).evaluate((dialog: HTMLDialogElement) => dialog.requestClose());
-  await page.waitForTimeout(100);
+  await settle(page);
   await expectExport(page, true, nothing, 'requestClose refused');
 });
 
@@ -393,7 +400,7 @@ test('Escape with focus moved off an open inner popover still closes the popover
   await expect(exportHelp(page), 'moving focus closed the popover').toBeVisible();
   await page.keyboard.press('Escape');
   await expect(exportHelp(page)).toBeHidden();
-  await page.waitForTimeout(100);
+  await settle(page);
   await expectExport(page, true, nothing, 'Escape with focus beside an open popover');
 });
 
@@ -427,7 +434,7 @@ test('Escape on the Retry of a Select list closes the list first; the next close
   await expect(destination).toHaveAttribute('aria-expanded', 'true');
   await page.keyboard.press('Escape');
   await expect(destination).toHaveAttribute('aria-expanded', 'false');
-  await page.waitForTimeout(100);
+  await settle(page);
   await expectExport(page, true, nothing, 'Escape on the combobox');
 
   await page.keyboard.press('ArrowDown');
@@ -442,7 +449,7 @@ test('Escape on the Retry of a Select list closes the list first; the next close
     'false',
   );
   await expect(destination, 'Escape on Retry did not return focus').toBeFocused();
-  await page.waitForTimeout(100);
+  await settle(page);
   await expectExport(page, true, nothing, 'Escape on Retry');
 
   // The very next Escape reaches the dialog.
@@ -460,7 +467,7 @@ test('Escape in a populated search field of an ordinary dialog is left to the pl
   const search = rename(page).getByRole('searchbox', { name: 'Similar names' });
   await search.fill('q');
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
+  await settle(page);
   if (browserName === 'webkit') {
     // WebKit does not clear a search field on Escape, so its close request dismisses.
     await expect(
@@ -503,7 +510,7 @@ for (const [name, attempt] of [
     await page.evaluate(() => (document.activeElement as HTMLElement).blur());
     expect(await page.evaluate(() => document.activeElement === document.body)).toBe(true);
     await attempt(page);
-    await page.waitForTimeout(100);
+    await settle(page);
     await expectExport(page, true, nothing, `refused with focus on the body, Escape ${name}`);
   });
 }
@@ -546,7 +553,7 @@ test('while busy, Escape beside a popover opened without activation closes only 
   await expectFocus(fresh, 'input:');
   await fresh.keyboard.press('Escape');
   await expect(exportHelp(fresh), 'Escape left the busy dialog’s popover open').toBeHidden();
-  await fresh.waitForTimeout(100);
+  await settle(fresh);
   await expectExport(fresh, true, nothing, 'busy Escape beside a popover');
 });
 
@@ -565,37 +572,12 @@ test('while busy, Escape beside a bare popover attribute closes only that popove
   });
   await note(fresh).focus();
   await fresh.keyboard.press('Escape');
-  await fresh.waitForTimeout(100);
+  await settle(fresh);
   expect(
     await fresh.evaluate(() => document.getElementById('bare-layer')!.matches(':popover-open')),
     'Escape left the busy dialog’s bare popover open',
   ).toBe(false);
   await expectExport(fresh, true, nothing, 'busy Escape beside a bare popover');
-});
-
-// Observed, not promised: what the platform does with an ordinary dialog in the same case.
-test('an ordinary dialog beside a popover opened without activation: platform record', async ({
-  page,
-  browserName,
-}) => {
-  await renameButton(page).focus();
-  await page.keyboard.press('Enter');
-  await expectFocus(page, 'input:reports');
-  await rename(page).evaluate((dialog) => {
-    const layer = document.createElement('div');
-    layer.popover = 'auto';
-    layer.id = 'probe-layer';
-    layer.textContent = 'Layer';
-    dialog.append(layer);
-    layer.showPopover();
-  });
-  await page.keyboard.press('Escape');
-  await page.waitForTimeout(100);
-  const record = await page.evaluate(() => ({
-    popover: document.getElementById('probe-layer')!.matches(':popover-open'),
-    dialog: document.getElementById('probe-layer')!.closest('dialog')!.open,
-  }));
-  console.log(`platform record, ${browserName}: ${JSON.stringify(record)}`);
 });
 
 test('Escape in the nested confirmation closes only the confirmation', async ({ page }) => {

@@ -163,7 +163,6 @@
 <script lang="ts" generics="T">
   import { queriesEqual } from '@wolfmcnally/hielo-core';
   import { flushSync, tick, untrack } from 'svelte';
-  import { SvelteMap } from 'svelte/reactivity';
 
   import '../layout/layout.css';
 
@@ -172,7 +171,11 @@
   import { spaceBetweenClass } from '../layout/classes.js';
   import { declarationValue } from '../layout/css-value.js';
   import { useHieloLocale } from '../locale/context.svelte.js';
-  import { disabledReason as explainDisabled, disabledRefusal } from '../views/selection.js';
+  import {
+    disabledReason as explainDisabled,
+    disabledRefusal,
+    toggleSelection,
+  } from '../views/selection.js';
   import { emptyStateOf, errorText, refreshText, retryable } from '../views/state-views.js';
   import CollectionEmptyState from '../views/CollectionEmptyState.svelte';
   import { createActionRunner, eligibility } from '../actions/actions.svelte.js';
@@ -590,8 +593,7 @@
     disabledRefusal(collection, rowId, props.itemDisabledReason, t.actions.unavailable);
   const pendingOn = (rowId: ResourceId) =>
     runner.status(`row:${rowId}`)?.state === 'pending' ? t.actions.inProgress : undefined;
-  const currentRow = (rowId: ResourceId) =>
-    collection.rows.find((candidate) => candidate.record.id === rowId);
+  const currentRow = (rowId: ResourceId) => rowOf(`r:${rowId}`);
 
   // Checking and ordinary selection share the row's pointer and Space entry points.
   function selectItem(rowId: ResourceId, range: boolean) {
@@ -603,14 +605,7 @@
     if (!selectable || refusal(currentRow(rowId)) !== undefined) {
       return;
     }
-    const selected = collection.selection.selected.has(rowId);
-    if (mode === 'multiple' && range) {
-      collection.selectRange(rowId);
-    } else if (selected && mode === 'multiple') {
-      collection.deselect(rowId);
-    } else if (!selected) {
-      collection.select(rowId);
-    }
+    toggleSelection(collection, rowId, range);
   }
   function activate(rowId: ResourceId) {
     const row = currentRow(rowId);
@@ -884,11 +879,19 @@
     }
     return sources.ids;
   }
+  const currentRecordIds = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot index rebuilt from currentRecords
+    const ids = new Set<ResourceId>();
+    for (const record of collection.currentRecords()) {
+      ids.add(record.id);
+    }
+    return ids;
+  });
   // Why a source of a selection move cannot move now, checked when it is offered and again when
   // it is committed: one kept from an earlier query is refused as stale rows are, and one not
   // shown is judged by its record.
   function selectionSourceRefusal(rowId: ResourceId): string | undefined {
-    if (!collection.currentRecords().some((record) => record.id === rowId)) {
+    if (!currentRecordIds.has(rowId)) {
       return t.states.loading;
     }
     const row = currentRow(rowId);
@@ -1264,12 +1267,27 @@
     );
   }
 
+  let revision = untrack(() => collection.viewRevision);
+  $effect(() => {
+    const next = collection.viewRevision;
+    untrack(() => {
+      if (next !== revision && tree) {
+        revision = next;
+        tree.scrollTop = 0;
+        if (tree.getBoundingClientRect().top < 0) {
+          tree.scrollIntoView({ block: 'start' });
+        }
+      }
+    });
+  });
+
   // A browser may report dblclick as a MouseEvent, even after two touch contacts.
   let rowPressedByTouch = false;
 
   function manageControls(host: HTMLElement): () => void {
     const item = host.parentElement;
-    const original = new SvelteMap<HTMLElement, string | null>();
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, not state
+    const original = new Map<HTMLElement, string | null>();
     function restore(element: HTMLElement, tabIndex: string | null) {
       if (tabIndex === null) element.removeAttribute('tabindex');
       else element.setAttribute('tabindex', tabIndex);

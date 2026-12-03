@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { validateMove, validatePlacement } from '../src/index';
+import { createMoveIndex, validateMove, validatePlacement } from '../src/index';
 import type { ResourceRecord } from '../src/index';
 
 const rec = (id: string, parentId?: string): ResourceRecord<null> => ({
@@ -90,5 +90,28 @@ describe('reorder validation', () => {
 
   it('still refuses a reparent that changes nothing', () => {
     expect(validateMove(records, ['src'], 'root')).toEqual({ kind: 'no-change' });
+  });
+
+  it('refuses a sibling anchor missing from order instead of wrapping with negative slice', () => {
+    const siblings = [rec('root'), rec('a', 'root'), rec('b', 'root'), rec('c', 'root')];
+    expect(validatePlacement(siblings, 'b', { parent: 'root', before: 'c' }, ['a', 'b'])).toEqual({
+      kind: 'invalid-anchor',
+    });
+  });
+
+  it('matches validateMove and validatePlacement through createMoveIndex', () => {
+    const index = createMoveIndex(records);
+    expect(index.validateMove(['src'], 'docs')).toBeUndefined();
+    expect(index.validateMove(['docs'], 'intro')).toEqual({
+      kind: 'into-descendant',
+      id: 'docs',
+    });
+    expect(index.validateMove(['src'], 'root')).toEqual({ kind: 'no-change' });
+    expect(
+      index.validatePlacement('src', { parent: 'root', before: 'docs' }, ['docs', 'src']),
+    ).toBeUndefined();
+    expect(
+      index.validatePlacement('src', { parent: 'root', before: 'docs' }, ['src', 'docs']),
+    ).toEqual({ kind: 'no-change' });
   });
 });

@@ -239,40 +239,72 @@ export function createGridNavigation(options: GridNavigationOptions): GridNaviga
 
   // Span ownership is local to a complete native row group. ResourceTable renders the
   // complete span band in its own group, even when surrounding rows are virtual spacers.
-  function rowGroupLayout(row: HTMLElement) {
+  // Cached within a single synchronous turn (cleared on microtask and DOM mutation) so a
+  // single keypress does not recompute getClientRects() + gridOccupancy 5 times.
+  type RowGroupLayout = {
+    readonly occupancy: ReturnType<typeof gridOccupancy<HTMLTableCellElement>>;
+    readonly rows: HTMLElement[];
+    readonly columns: number;
+  };
+  let sectionLayouts: Map<HTMLElement, RowGroupLayout | undefined> | undefined;
+  let clearScheduled = false;
+
+  function clearSectionLayouts(): void {
+    sectionLayouts?.clear();
+    clearScheduled = false;
+  }
+
+  function rowGroupLayout(row: HTMLElement): RowGroupLayout | undefined {
     const section = row.parentElement;
-    const body = section?.tagName === 'TBODY';
-    if (
-      section === null ||
-      !section.querySelector(':scope > tr > :is(td, th)[rowspan]') ||
-      (body && section.querySelector(':scope > tr[data-hielo-spacer]'))
-    ) {
+    if (section === null) {
       return undefined;
     }
-    const rows = [...section.querySelectorAll<HTMLElement>(`:scope > ${ROW}`)];
-    if (body && hasRowIndexGap(rows)) return undefined;
-    const cells = rows.map((row) => cellsOf(row) as HTMLTableCellElement[]);
-    const declared = Number(grid?.getAttribute('aria-colcount'));
-    const entries = cells.map((row) =>
-      row.map((cell) => ({
-        cell,
-        colSpan: cell.colSpan,
-        rowSpan: cell.rowSpan,
-        hidden: cell.getClientRects().length === 0,
-      })),
-    );
-    const occupancy = gridOccupancy(
-      entries,
-      declared > 0 ? declared : entries.flat().reduce((width, cell) => width + cell.colSpan, 0),
-    );
-    const columns = entries.flat().reduce(
-      (width, { cell }) => {
-        const position = occupancy.placementOf(cell);
-        return position === undefined ? width : Math.max(width, position.column + position.colSpan);
-      },
-      declared > 0 ? declared : 0,
-    );
-    return { occupancy, rows, columns };
+    if (sectionLayouts !== undefined && sectionLayouts.has(section)) {
+      return sectionLayouts.get(section);
+    }
+    const body = section.tagName === 'TBODY';
+    let computed: RowGroupLayout | undefined;
+    if (
+      section.querySelector(':scope > tr > :is(td, th)[rowspan]') &&
+      !(body && section.querySelector(':scope > tr[data-hielo-spacer]'))
+    ) {
+      const rows = [...section.querySelectorAll<HTMLElement>(`:scope > ${ROW}`)];
+      if (!body || !hasRowIndexGap(rows)) {
+        const cells = rows.map((row) => cellsOf(row) as HTMLTableCellElement[]);
+        const declared = Number(grid?.getAttribute('aria-colcount'));
+        const entries = cells.map((row) =>
+          row.map((cell) => ({
+            cell,
+            colSpan: cell.colSpan,
+            rowSpan: cell.rowSpan,
+            hidden: cell.getClientRects().length === 0,
+          })),
+        );
+        const occupancy = gridOccupancy(
+          entries,
+          declared > 0 ? declared : entries.flat().reduce((width, cell) => width + cell.colSpan, 0),
+        );
+        const columns = entries.flat().reduce(
+          (width, { cell }) => {
+            const position = occupancy.placementOf(cell);
+            return position === undefined
+              ? width
+              : Math.max(width, position.column + position.colSpan);
+          },
+          declared > 0 ? declared : 0,
+        );
+        computed = { occupancy, rows, columns };
+      }
+    }
+    if (sectionLayouts === undefined) {
+      sectionLayouts = new Map();
+    }
+    sectionLayouts.set(section, computed);
+    if (!clearScheduled) {
+      clearScheduled = true;
+      queueMicrotask(clearSectionLayouts);
+    }
+    return computed;
   }
 
   function rowTarget(
@@ -803,7 +835,40 @@ export function createGridNavigation(options: GridNavigationOptions): GridNaviga
     }
   }
 
-  function onMutation(): void {
+  function onMutation(records: MutationRecord[]): void {
+    clearSectionLayouts();
+    if (
+      grid !== undefined &&
+      applied !== undefined &&
+      applied.isConnected &&
+      records.length > 0 &&
+      records.every(
+        (record) =>
+          record.type === 'attributes' &&
+          record.attributeName !== 'rowspan' &&
+          record.attributeName !== 'colspan' &&
+          record.attributeName !== 'aria-colcount' &&
+          record.attributeName !== 'aria-rowindex' &&
+          record.attributeName !== 'data-hielo-spacer',
+      )
+    ) {
+      const target = current();
+      if (target === applied) {
+        const touched = new Set<HTMLElement>();
+        for (const record of records) {
+          const cell = targetOf(record.target);
+          if (cell !== undefined) {
+            touched.add(cell);
+          }
+        }
+        if (touched.size > 0) {
+          for (const cell of touched) {
+            write(cell, cell === target);
+          }
+        }
+        return;
+      }
+    }
     normalize();
     const document = grid?.ownerDocument;
     const focused = document?.activeElement;

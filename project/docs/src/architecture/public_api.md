@@ -2093,43 +2093,6 @@ declare const LEVELS: readonly [
     6
 ];
 
-// @wolfmcnally/hielo/dist/layout/List.d.svelte.ts#$$IsomorphicComponent
-interface $$IsomorphicComponent {
-    new <T>(options: import('svelte').ComponentConstructorOptions<ReturnType<__sveltets_Render<T>['props']>>): import('svelte').SvelteComponent<ReturnType<__sveltets_Render<T>['props']>, ReturnType<__sveltets_Render<T>['events']>, ReturnType<__sveltets_Render<T>['slots']>> & {
-        $$bindings?: ReturnType<__sveltets_Render<T>['bindings']>;
-    } & ReturnType<__sveltets_Render<T>['exports']>;
-    <T>(internal: unknown, props: ReturnType<__sveltets_Render<T>['props']> & {}): ReturnType<__sveltets_Render<T>['exports']>;
-    z_$$bindings?: ReturnType<__sveltets_Render<any>['bindings']>;
-}
-
-// @wolfmcnally/hielo/dist/layout/List.d.svelte.ts#$$render
-declare function $$render<T>(): {
-    props: ListProps<T>;
-    exports: {};
-    bindings: "";
-    slots: {};
-    events: {};
-};
-
-// @wolfmcnally/hielo/dist/layout/List.d.svelte.ts#ListBase
-type ListBase = Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'class' | 'role'> & Pick<HTMLOlAttributes, 'start' | 'reversed' | 'type'> & {
-    ordered?: boolean | undefined;
-    plain?: boolean | undefined;
-    divided?: boolean | undefined;
-    size?: SpaceSize | undefined;
-    itemPadding?: SpaceSize | undefined;
-    class?: string | undefined;
-};
-
-// @wolfmcnally/hielo/dist/layout/List.d.svelte.ts#__sveltets_Render
-declare class __sveltets_Render<T> {
-    props(): ReturnType<typeof $$render<T>>['props'];
-    events(): ReturnType<typeof $$render<T>>['events'];
-    slots(): ReturnType<typeof $$render<T>>['slots'];
-    bindings(): "";
-    exports(): {};
-}
-
 // @wolfmcnally/hielo/dist/layout/classes.d.ts#BoxOptions
 export interface BoxOptions {
     padding?: Padding | undefined;
@@ -2154,6 +2117,43 @@ export interface SpaceBetweenOptions {
     direction?: 'vertical' | 'horizontal' | undefined;
     size?: SpaceSize | undefined;
     align?: 'start' | 'center' | 'end' | undefined;
+}
+
+// @wolfmcnally/hielo/dist/list/List.d.svelte.ts#$$IsomorphicComponent
+interface $$IsomorphicComponent {
+    new <T>(options: import('svelte').ComponentConstructorOptions<ReturnType<__sveltets_Render<T>['props']>>): import('svelte').SvelteComponent<ReturnType<__sveltets_Render<T>['props']>, ReturnType<__sveltets_Render<T>['events']>, ReturnType<__sveltets_Render<T>['slots']>> & {
+        $$bindings?: ReturnType<__sveltets_Render<T>['bindings']>;
+    } & ReturnType<__sveltets_Render<T>['exports']>;
+    <T>(internal: unknown, props: ReturnType<__sveltets_Render<T>['props']> & {}): ReturnType<__sveltets_Render<T>['exports']>;
+    z_$$bindings?: ReturnType<__sveltets_Render<any>['bindings']>;
+}
+
+// @wolfmcnally/hielo/dist/list/List.d.svelte.ts#$$render
+declare function $$render<T>(): {
+    props: ListProps<T>;
+    exports: {};
+    bindings: "";
+    slots: {};
+    events: {};
+};
+
+// @wolfmcnally/hielo/dist/list/List.d.svelte.ts#ListBase
+type ListBase = Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'class' | 'role'> & Pick<HTMLOlAttributes, 'start' | 'reversed' | 'type'> & {
+    ordered?: boolean | undefined;
+    plain?: boolean | undefined;
+    divided?: boolean | undefined;
+    size?: SpaceSize | undefined;
+    itemPadding?: SpaceSize | undefined;
+    class?: string | undefined;
+};
+
+// @wolfmcnally/hielo/dist/list/List.d.svelte.ts#__sveltets_Render
+declare class __sveltets_Render<T> {
+    props(): ReturnType<typeof $$render<T>>['props'];
+    events(): ReturnType<typeof $$render<T>>['events'];
+    slots(): ReturnType<typeof $$render<T>>['slots'];
+    bindings(): "";
+    exports(): {};
 }
 
 // @wolfmcnally/hielo/dist/locale/HieloLocale.d.svelte.ts#$$ComponentProps
@@ -4576,6 +4576,12 @@ export interface LoadedGroupPage extends ResourceGroupPage {
     readonly query: CollectionQuery;
 }
 
+// MoveIndex: interface (type-only export)
+export interface MoveIndex {
+    validateMove(ids: readonly ResourceId[], target: ResourceId | null): MoveRefusal | undefined;
+    validatePlacement(id: ResourceId, placement: Placement, order: readonly ResourceId[]): MoveRefusal | undefined;
+}
+
 // MoveRefusal: type (type-only export)
 export type MoveRefusal = {
     readonly kind: 'unknown-resource';
@@ -4892,6 +4898,7 @@ export type TreeKeyResult = {
 // Typeahead: interface (type-only export)
 export interface Typeahead {
     match(char: string, labels: readonly string[], index: number, isDisabled?: (index: number) => boolean): number | undefined;
+    matchAt(char: string, count: number, labelAt: (index: number) => string, index: number, isDisabled?: (index: number) => boolean): number | undefined;
 }
 
 // TypeaheadOptions: interface (type-only export)
@@ -4939,6 +4946,9 @@ export declare function createComparisonGroup(accepted: FilterExpression | undef
 
 // createGroupedRequestCoordinator: function
 export declare function createGroupedRequestCoordinator<T>({ source, capabilities, createAbortHandle, query: initial, }: GroupedRequestCoordinatorOptions<T>): GroupedRequestCoordinator<T>;
+
+// createMoveIndex: function
+export declare function createMoveIndex(records: readonly ResourceRecord<unknown>[]): MoveIndex;
 
 // createRequestCoordinator: function
 export declare function createRequestCoordinator<T>(options: RequestCoordinatorOptions<T>): RequestCoordinator<T>;

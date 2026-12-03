@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import { UnsupportedQueryError } from '@wolfmcnally/hielo-core';
 
@@ -129,6 +129,28 @@ describe('locale formatting', () => {
     expect(en.value('report.csv')).toBe('report.csv');
     expect(en.value(null)).toBe('');
     expect(en.value(Number.POSITIVE_INFINITY)).toBe('Infinity');
+  });
+
+  it('constructs Intl formatters lazily on first use and caps the locale cache', () => {
+    const numberSpy = vi.spyOn(Intl, 'NumberFormat');
+    const dateSpy = vi.spyOn(Intl, 'DateTimeFormat');
+    try {
+      const lazy = createFormatters('fr-CA');
+      expect(numberSpy).not.toHaveBeenCalled();
+      expect(dateSpy).not.toHaveBeenCalled();
+      expect(lazy.number(12)).toBe('12');
+      expect(numberSpy).toHaveBeenCalledTimes(1);
+      expect(dateSpy).not.toHaveBeenCalled();
+      // Evict older entries beyond the 32-locale cap without error.
+      const first = createFormatters('en-AU');
+      for (let i = 0; i < 40; i += 1) {
+        createFormatters(`en-US-u-nu-latn-${i}`);
+      }
+      expect(createFormatters('en-AU')).not.toBe(first);
+    } finally {
+      numberSpy.mockRestore();
+      dateSpy.mockRestore();
+    }
   });
 });
 

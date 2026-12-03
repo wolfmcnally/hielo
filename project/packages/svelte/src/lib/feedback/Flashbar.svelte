@@ -25,6 +25,7 @@
   import { tick, untrack } from 'svelte';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
+  import { activeElementOf } from '../a11y/focus.js';
   import Button from '../primitives/Button.svelte';
   import LiveRegion from '../primitives/LiveRegion.svelte';
   import { useHieloLocale } from '../locale/context.svelte.js';
@@ -112,7 +113,7 @@
     const previous = shown;
     shown = shownItems.map((item) => item.id);
     const ids = new Set(shown);
-    const active = document.activeElement;
+    const active = activeElementOf(region);
     const index = previous.findIndex(
       (id) => !ids.has(id) && active !== null && elements[id]?.contains(active) === true,
     );
@@ -121,8 +122,9 @@
     const position = index === -1 ? 0 : previous.slice(0, index).filter((id) => ids.has(id)).length;
     void tick().then(() => {
       // Focus can still be on the newly hidden item until the browser updates layout.
-      const now = document.activeElement;
-      if (now !== null && now !== document.body && now !== active) return;
+      const now = activeElementOf(region);
+      const body = region?.ownerDocument.body ?? document.body;
+      if (now !== null && now !== body && now !== active) return;
       const next = shown[Math.min(position, shown.length - 1)];
       ((next === undefined ? undefined : elements[next]) ?? toggle ?? region)?.focus();
     });

@@ -180,7 +180,6 @@
   import { filterEquals, toggleSort } from '@wolfmcnally/hielo-core';
   import { tick, untrack } from 'svelte';
   import { on } from 'svelte/events';
-  import { SvelteMap } from 'svelte/reactivity';
 
   import '../layout/layout.css';
 
@@ -347,8 +346,16 @@
   const entries = $derived(
     hierarchical ? displayEntries(collection.rows, collection.kind, rootPositions(collection)) : [],
   );
+  const rowById = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot index rebuilt from collection.rows
+    const byId = new Map<ResourceId, CollectionRow<T>>();
+    for (const row of collection.rows) {
+      byId.set(row.record.id, row);
+    }
+    return byId;
+  });
   function selectFromRow(rowId: ResourceId, range: boolean) {
-    const row = collection.rows.find((candidate) => candidate.record.id === rowId);
+    const row = rowById.get(rowId);
     if (!hasSelection || row === undefined || row.stale || collection.isDisabled(rowId)) {
       return;
     }
@@ -374,14 +381,11 @@
     });
   });
 
-  // Columns, with widths a drag is changing right now.
+  // Columns; drag-transient widths are overlaid only where widths are measured/rendered so
+  // resizing does not rebuild topology, sticky observers, or O(cols * rows) body spans.
   let liveWidths = $state.raw<Record<string, number>>({});
-  const arranged = $derived(
-    arrangeColumns(props.columns, preferences, props.columnGroups).map((entry) => ({
-      ...entry,
-      width: liveWidths[entry.column.id] ?? entry.width,
-    })),
-  );
+  const arranged = $derived(arrangeColumns(props.columns, preferences, props.columnGroups));
+  const widthOf = (entry: (typeof arranged)[number]) => liveWidths[entry.column.id] ?? entry.width;
   const headerColumn = $derived(rowHeaderColumn(props.columns));
   const labelOf = (record: ResourceRecord<T>): string =>
     props.rowLabel?.(record) ??
@@ -394,7 +398,7 @@
   const hasRowControls = $derived(hasRowMenu || props.rowActivation !== undefined);
   const hasSelection = $derived(mode !== 'none');
   const columnCount = $derived(arranged.length + (hasSelection ? 1 : 0) + (hasRowControls ? 1 : 0));
-  const anyWidth = $derived(arranged.some((entry) => entry.width !== undefined));
+  const anyWidth = $derived(arranged.some((entry) => widthOf(entry) !== undefined));
   // In fixed layout a column without a width takes only what the others leave, so on a narrow
   // screen it can shrink to a sliver. The table is kept at least as wide as every column's
   // width, or its minimum width when it has none, and its region scrolls sideways instead.
@@ -402,7 +406,7 @@
     if (!anyWidth && !virtualized) {
       return undefined;
     }
-    const columns = arranged.reduce((sum, entry) => sum + (entry.width ?? entry.minWidth), 0);
+    const columns = arranged.reduce((sum, entry) => sum + (widthOf(entry) ?? entry.minWidth), 0);
     return `calc(${columns}px${hasSelection ? ' + 2.75rem' : ''}${hasRowControls ? ' + 8rem' : ''})`;
   });
 
@@ -671,15 +675,22 @@
     (message, assertive) => announcer.announce(message, { assertive }),
     () => t.actions,
   );
+  function loadedFor(ids: readonly ResourceId[]): ResourceRecord<T>[] {
+    const loaded: ResourceRecord<T>[] = [];
+    for (const rowId of ids) {
+      const record = collection.record(rowId);
+      if (record !== undefined) {
+        loaded.push(record);
+      }
+    }
+    return loaded;
+  }
   function eventFor(
     action: ResourceAction<T>,
     scope: 'row' | 'selection',
     ids: readonly ResourceId[],
+    loaded = loadedFor(ids),
   ): ActionEvent<T> {
-    const loaded = ids.flatMap((rowId) => {
-      const record = collection.record(rowId);
-      return record === undefined ? [] : [record];
-    });
     return {
       action: action.id,
       scope,
@@ -694,12 +705,16 @@
     const actions = scope === 'row' ? rowActions : bulkActions;
     // A disabled row refuses its own actions with its reason, before any action is asked.
     const refused = scope === 'row' && ids[0] !== undefined ? refusal(ids[0]) : undefined;
+    const loaded =
+      refused === undefined && props.onAction !== undefined && actions.length > 0
+        ? loadedFor(ids)
+        : undefined;
     return actions.map((action) => {
       const allowed =
         refused ??
         (props.onAction === undefined
           ? t.actions.unavailable
-          : eligibility(action, eventFor(action, scope, ids), t.actions));
+          : eligibility(action, eventFor(action, scope, ids, loaded), t.actions));
       return {
         id: action.id,
         text: action.label,
@@ -720,9 +735,8 @@
   }
   const selectedIds = $derived([...collection.selection.selected]);
   const bulkStatus = $derived(runner.status(actionTarget({ scope: 'selection', ids: [] })));
-  const bulkEligible = $derived(
-    menuItems('selection', selectedIds).some((item) => !('disabled' in item)),
-  );
+  const bulkMenuItems = $derived(menuItems('selection', selectedIds));
+  const bulkEligible = $derived(bulkMenuItems.some((item) => !('disabled' in item)));
 
   // Data states, classified as the tree classifies them.
   const filtering = $derived(isFiltering(collection.query));
@@ -1076,7 +1090,7 @@
   function activateRow(rowId: ResourceId | undefined, event: MouseEvent) {
     const activation = props.rowActivation;
     if (activation === undefined || rowId === undefined || event.defaultPrevented) return;
-    const row = collection.rows.find((candidate) => candidate.record.id === rowId);
+    const row = rowById.get(rowId);
     if (row !== undefined && !row.stale && !collection.isDisabled(rowId)) {
       activation.onActivate(row.record);
     }
@@ -1123,7 +1137,7 @@
       return row === null ? undefined : { id: row.dataset['rowKey']!, element: row };
     },
     unavailable: (rowId) => {
-      const row = collection.rows.find((candidate) => candidate.record.id === rowId);
+      const row = rowById.get(rowId);
       if (row === undefined) {
         return t.actions.unavailable;
       }
@@ -1179,7 +1193,8 @@
     region.addEventListener('pointerdown', down);
     return () => region.removeEventListener('pointerdown', down);
   });
-  const rowMenus = new SvelteMap<ResourceId, Menu>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, not state
+  const rowMenus = new Map<ResourceId, Menu>();
 
   // Resolve the row from the event. Selection and row activation have their own gestures.
   $effect(() => {
@@ -1358,7 +1373,7 @@
       {/if}
       <Menu
         label={t.actions.actions}
-        items={menuItems('selection', selectedIds)}
+        items={bulkMenuItems}
         disabled={!bulkEligible || bulkStatus?.state === 'pending'}
         disabledReason={bulkStatus?.state === 'pending'
           ? t.actions.inProgress
@@ -1599,7 +1614,8 @@
       {#each headerRows[0] ?? [] as cell (cell.start)}
         <colgroup>
           {#each arranged.slice(cell.start, cell.start + cell.span) as entry (entry.column.id)}
-            <col style:width={entry.width === undefined ? undefined : `${entry.width}px`} />
+            {@const width = widthOf(entry)}
+            <col style:width={width === undefined ? undefined : `${width}px`} />
           {/each}
         </colgroup>
       {/each}
@@ -1608,7 +1624,8 @@
       <colgroup>
         {#if hasSelection}<col class="hielo-table__col-select" />{/if}
         {#each arranged as entry (entry.column.id)}
-          <col style:width={entry.width === undefined ? undefined : `${entry.width}px`} />
+          {@const width = widthOf(entry)}
+          <col style:width={width === undefined ? undefined : `${width}px`} />
         {/each}
         {#if hasRowControls}<col class="hielo-table__col-actions" />{/if}
       </colgroup>

@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
 
+import { catalog } from '../examples/catalog.mjs';
+
+const CATALOG_NAMES = Object.keys(catalog).sort((a, b) => a.localeCompare(b));
+const GALLERY_GROUPS = 8;
+const GALLERY_SHARD_SIZE = Math.ceil(CATALOG_NAMES.length / GALLERY_GROUPS);
+
 test('MoveDialog browses a source branch and validates the destination', async ({ page }) => {
   await page.goto('tree/move_dialog.html');
   const example = page.getByRole('region', { name: 'MoveDialog example' });
@@ -31,7 +37,9 @@ test('MoveDialog browses a source branch and validates the destination', async (
   await expect(move).toBeDisabled();
 });
 
-test('MoveDialog preselects a paged destination on each open and waits for confirmation', async ({ page }) => {
+test('MoveDialog preselects a paged destination on each open and waits for confirmation', async ({
+  page,
+}) => {
   await page.goto('tree/move_dialog.html');
   const example = page.getByRole('region', { name: 'MoveDialog example' });
   await selectVariant(page, example, 'Suggested destination');
@@ -43,7 +51,7 @@ test('MoveDialog preselects a paged destination on each open and waits for confi
   const move = dialog.getByRole('button', { name: 'Move', exact: true });
   const result = example.getByText('Moved to Reports', { exact: true });
 
-    await open.press('Enter');
+  await open.press('Enter');
   await expect(archive).toHaveAttribute('aria-expanded', 'true');
   await expect(nested).toHaveAttribute('aria-selected', 'true');
   await expect(unrelated).toHaveAttribute('aria-expanded', 'false');
@@ -55,17 +63,17 @@ test('MoveDialog preselects a paged destination on each open and waits for confi
   await expect(open).toBeFocused();
   await expect(result).toHaveCount(0);
 
-    await open.press('Enter');
+  await open.press('Enter');
   await expect(nested).toHaveAttribute('aria-selected', 'true');
   await expect(result).toHaveCount(0);
   await move.click();
   await expect(dialog).toBeHidden();
   await expect(result).toBeVisible();
 
-    await open.press('Enter');
-    await expect(nested).toHaveAccessibleName('Reports Already here');
-    await expect(nested).toHaveAttribute('aria-selected', 'false');
-    await expect(move).toBeDisabled();
+  await open.press('Enter');
+  await expect(nested).toHaveAccessibleName('Reports Already here');
+  await expect(nested).toHaveAttribute('aria-selected', 'false');
+  await expect(move).toBeDisabled();
 });
 
 // Choose a live example's variant from its always-visible buttons, by keyboard as a reader would.
@@ -78,7 +86,9 @@ async function selectVariant(page, scope, label) {
   await expect(button).toHaveAttribute('aria-pressed', 'true');
 }
 
-test('the action examples keep native command and link behavior and expose a loading result', async ({ page }) => {
+test('the action examples keep native command and link behavior and expose a loading result', async ({
+  page,
+}) => {
   await page.goto('foundations/button.html');
   const buttonPanel = page.getByRole('region', { name: 'Button example' });
   await selectVariant(page, buttonPanel, 'Loading');
@@ -95,11 +105,17 @@ test('the action examples keep native command and link behavior and expose a loa
   await menu.press('Enter');
   const guide = menuPanel.getByRole('menuitem', { name: 'ResourceTable guide', exact: true });
   await expect(guide).toHaveAttribute('href', '../table/overview.html');
-  await menuPanel.getByRole('menuitem', { name: 'Show navigation tip', exact: true }).press('Enter');
-  await expect(menuPanel.getByText('Use the arrow keys to move between rows.', { exact: true })).toBeVisible();
+  await menuPanel
+    .getByRole('menuitem', { name: 'Show navigation tip', exact: true })
+    .press('Enter');
+  await expect(
+    menuPanel.getByText('Use the arrow keys to move between rows.', { exact: true }),
+  ).toBeVisible();
 });
 
-test('scoped icon overrides keep their drawings local and the pin toggle operable', async ({ page }) => {
+test('scoped icon overrides keep their drawings local and the pin toggle operable', async ({
+  page,
+}) => {
   const { catalog } = await import('../examples/catalog.mjs');
   await page.goto('foundations/icon_provider.html');
   const panel = page.getByRole('region', { name: 'IconProvider example' });
@@ -141,14 +157,21 @@ test('scoped icon overrides keep their drawings local and the pin toggle operabl
   );
 });
 
-test('the option status example recovers its choices without losing the accepted value', async ({ page }) => {
+test('the option status example recovers its choices without losing the accepted value', async ({
+  page,
+}) => {
   await page.goto('forms/option_list.html');
   const panel = page.getByRole('region', { name: 'OptionList example' });
   await selectVariant(page, panel, 'Loading and retry');
   await panel.getByRole('button', { name: 'Simulate failed refresh', exact: true }).press('Enter');
-  await expect(panel.getByText('The region directory could not be loaded.', { exact: true })).toBeVisible();
+  await expect(
+    panel.getByText('The region directory could not be loaded.', { exact: true }),
+  ).toBeVisible();
   await panel.getByRole('button', { name: 'Retry', exact: true }).press('Enter');
-  await expect(panel.getByRole('option', { name: 'US East', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(panel.getByRole('option', { name: 'US East', exact: true })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
   await expect(panel.getByText('Chosen region: US East', { exact: true })).toBeVisible();
 });
 
@@ -162,7 +185,9 @@ test('the ResourceTable configurations and mounted sample rows follow the handbo
   const panel = page.locator('[data-hielo-example="ResourceTable"]');
   const picker = panel.locator('[data-hielo-language]');
   const variants = panel.locator('[data-hielo-variant]');
-  const ids = await variants.evaluateAll((buttons) => buttons.map((button) => button.dataset.hieloVariant));
+  const ids = await variants.evaluateAll((buttons) =>
+    buttons.map((button) => button.dataset.hieloVariant),
+  );
   expect(ids).toEqual([
     'ResourceTable.Sortable table',
     'ResourceTable.Multiple selection',
@@ -178,14 +203,21 @@ test('the ResourceTable configurations and mounted sample rows follow the handbo
     await expect(panel).toHaveAccessibleName(
       localeData.labels['manual.example'][tag].replace('{component}', 'ResourceTable'),
     );
-    await expect(variants).toHaveText(ids.map((id) => localeData.labels[`manual.${id}.variant`][tag]));
+    await expect(variants).toHaveText(
+      ids.map((id) => localeData.labels[`manual.${id}.variant`][tag]),
+    );
     await expect(variants.nth(2)).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.locator('.hielo-demo')).toHaveCSS('direction', dir);
-    await expect(panel.getByRole('rowheader', {
-      name: localeData.labels['manual.Tabs.Default.report'][tag], exact: true,
-    })).toBeVisible();
+    await expect(
+      panel.getByRole('rowheader', {
+        name: localeData.labels['manual.Tabs.Default.report'][tag],
+        exact: true,
+      }),
+    ).toBeVisible();
   }
-  expect(await panel.getByRole('table').evaluate((table, earlier) => table === earlier, originalTable)).toBe(true);
+  expect(
+    await panel.getByRole('table').evaluate((table, earlier) => table === earlier, originalTable),
+  ).toBe(true);
   expect(await panel.locator('code').textContent()).toBe(source);
   await expect(page.getByRole('heading', { name: 'ResourceTable', exact: true })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'en');
@@ -211,7 +243,9 @@ test('the handbook translates authored field help and updates a mounted recovery
   await page.goto('forms/form_field_component.html');
   const fields = page.locator('[data-hielo-example="FormField"]');
   await selectVariant(page, fields, 'Independent controls');
-  const currentFolder = await fields.getByRole('textbox', { name: 'Archive folder' }).elementHandle();
+  const currentFolder = await fields
+    .getByRole('textbox', { name: 'Archive folder' })
+    .elementHandle();
   await fields.locator('[data-hielo-language]').selectOption('fr-FR');
   const folder = fields.getByRole('textbox', { name: 'Dossier d’archivage' });
   await expect(folder).toHaveAccessibleDescription(
@@ -233,9 +267,12 @@ test('the handbook translates authored field help and updates a mounted recovery
   expect(await arabicError.evaluate((node, earlier) => node === earlier, originalError)).toBe(true);
   await expect(options.locator('.hielo-demo')).toHaveCSS('direction', 'rtl');
   await options.getByRole('button', { name: 'إعادة المحاولة', exact: true }).press('Enter');
-  await expect(options.getByRole('listbox', { name: 'المناطق المتاحة' }).getByRole('option', {
-    name: 'شرق الولايات المتحدة', exact: true,
-  })).toHaveAttribute('aria-selected', 'true');
+  await expect(
+    options.getByRole('listbox', { name: 'المناطق المتاحة' }).getByRole('option', {
+      name: 'شرق الولايات المتحدة',
+      exact: true,
+    }),
+  ).toHaveAttribute('aria-selected', 'true');
 
   await page.goto('foundations/icon_provider.html');
   const icons = page.locator('[data-hielo-example="IconProvider"]');
@@ -271,11 +308,13 @@ test('the Checkbox gallery entry opens a live keyboard example and copies the se
     const label = select.closest('label');
     return label.parentElement.getBoundingClientRect().right - label.getBoundingClientRect().right;
   });
-  expect(Math.abs(galleryInset), 'the gallery picker sits on the right in Arabic').toBeLessThanOrEqual(1);
-  await expect(
-    preview,
-    'the Checkbox thumbnail mounted before the deliberate scroll',
-  ).toHaveCount(0);
+  expect(
+    Math.abs(galleryInset),
+    'the gallery picker sits on the right in Arabic',
+  ).toBeLessThanOrEqual(1);
+  await expect(preview, 'the Checkbox thumbnail mounted before the deliberate scroll').toHaveCount(
+    0,
+  );
   const thumbnail = preview
     .locator('.hielo-checkbox')
     .filter({ hasText: 'أرسل إليّ إشعارًا بالتغييرات' });
@@ -304,7 +343,10 @@ test('the Checkbox gallery entry opens a live keyboard example and copies the se
   await expect(variant).toHaveText('مع وصف');
   await expect(variant).toHaveAttribute('aria-pressed', 'true');
   const translated = panel.getByRole('checkbox', { name: 'أرسل إليّ إشعارًا بالتغييرات' });
-  await expect(translated, 'the mounted checkbox did not receive its translated label').toBeVisible();
+  await expect(
+    translated,
+    'the mounted checkbox did not receive its translated label',
+  ).toBeVisible();
   await expect(translated).toHaveAccessibleDescription('مرة واحدة يوميًا على الأكثر.');
   expect(
     await translated.evaluate((node, earlier) => node === earlier, before),
@@ -342,8 +384,10 @@ test('the Checkbox gallery entry opens a live keyboard example and copies the se
     await selector.selectOption(tag);
     await expect(demo).toHaveAttribute('lang', tag);
     await expect(demo).toHaveCSS('direction', tag === 'ar-SA' || tag === 'he-IL' ? 'rtl' : 'ltr');
-    await expect(demo.getByRole('checkbox', { name, exact: true }), `the live manual rendered ${tag}`)
-      .toBeChecked();
+    await expect(
+      demo.getByRole('checkbox', { name, exact: true }),
+      `the live manual rendered ${tag}`,
+    ).toBeChecked();
     expect(await panel.locator('code').textContent()).toBe(source);
   }
   console.log(`Localized manual choices observed: ${Object.keys(accessibleNames).join(', ')}`);
@@ -540,9 +584,10 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
   const submit = preview.getByRole('button', { name: 'Submit' });
   const reset = preview.getByRole('button', { name: 'Reset' });
   const result = preview.getByText(/^Submitted value:/);
-  await expect(input, 'adorned input retains its accessible description').toHaveAccessibleDescription(
-    'Enter an amount in US dollars per month.',
-  );
+  await expect(
+    input,
+    'adorned input retains its accessible description',
+  ).toHaveAccessibleDescription('Enter an amount in US dollars per month.');
   const [pane, ...row] = await Promise.all(
     [preview, prefix, input, suffix, clear].map((locator) => locator.boundingBox()),
   );
@@ -556,7 +601,9 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
       (!previous || previous.x + previous.width <= box.x)
     );
   });
-  expect(fitsInOrder, 'prefix, input, suffix and Clear fit in order in the narrow preview').toBe(true);
+  expect(fitsInOrder, 'prefix, input, suffix and Clear fit in order in the narrow preview').toBe(
+    true,
+  );
 
   await preview.locator('label', { hasText: 'Monthly budget' }).click();
   await expect(input, 'clicking the field label focuses the adorned input').toBeFocused();
@@ -587,10 +634,10 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
 
   await clear.click();
   const beforeBlur = await page.evaluate(() => window.inputDemo);
-  expect(beforeBlur.log, 'Clear reports the empty input and change immediately before blur').toEqual([
-    'input:',
-    'change:',
-  ]);
+  expect(
+    beforeBlur.log,
+    'Clear reports the empty input and change immediately before blur',
+  ).toEqual(['input:', 'change:']);
   await expect(input, 'Clear returns focus to the adorned input').toBeFocused();
   await submit.focus();
   expect(
@@ -600,7 +647,10 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
   expect(beforeBlur.submissions, 'Clear leaves the form unsubmitted').toEqual([]);
   await page.keyboard.press('Enter');
   expect(
-    { invalid: await page.evaluate(() => window.inputDemo.invalid), result: await result.textContent() },
+    {
+      invalid: await page.evaluate(() => window.inputDemo.invalid),
+      result: await result.textContent(),
+    },
     'blank submit fires native invalid and leaves the result unchanged',
   ).toEqual({ invalid: 1, result: 'Submitted value: none' });
 
@@ -621,10 +671,11 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
   await expect(clear).toHaveCount(0);
   await reset.focus();
   await page.keyboard.press('Enter');
-  await expect.poll(
-    async () => ({ value: await input.inputValue(), clear: await clear.isVisible() }),
-    { message: 'native reset restores the initial adorned value and Clear' },
-  ).toEqual({ value: '25', clear: true });
+  await expect
+    .poll(async () => ({ value: await input.inputValue(), clear: await clear.isVisible() }), {
+      message: 'native reset restores the initial adorned value and Clear',
+    })
+    .toEqual({ value: '25', clear: true });
   await submit.focus();
   await page.keyboard.press('Enter');
   await expect(result).toHaveText('Submitted value: 25');
@@ -645,24 +696,19 @@ test('a numeric Input uses native stepping and preserves the bound string', asyn
   ).toEqual([false, false]);
 });
 
-test('the gallery covers every public component and links to its own live reference', async ({
+test('the gallery lists every public component with a live thumbnail and unique reference link', async ({
   page,
 }) => {
-  // The sweep opens every reference and variant in one browser. Firefox crosses 90 seconds
-  // alongside the full handbook matrix. Keep the individual locator deadlines unchanged.
-  test.setTimeout(180_000);
-  const { catalog } = await import('../examples/catalog.mjs');
-  const names = Object.keys(catalog).sort((a, b) => a.localeCompare(b));
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
   await page.goto('index.html');
   const cards = page.locator('.hielo-gallery > article');
-  await expect(cards.getByRole('link')).toHaveText(names);
+  await expect(cards.getByRole('link')).toHaveText(CATALOG_NAMES);
   const destinations = await cards
     .getByRole('link')
     .evaluateAll((links) => links.map((link) => link.getAttribute('href')));
-  expect(new Set(destinations).size).toBe(names.length);
+  expect(new Set(destinations).size).toBe(CATALOG_NAMES.length);
 
   for (const card of await cards.all()) {
     await card.scrollIntoViewIfNeeded();
@@ -672,60 +718,87 @@ test('the gallery covers every public component and links to its own live refere
       `Thumbnail for ${name}. Browser errors: ${errors.join('; ')}`,
     ).toBeAttached();
   }
-  for (const [index, name] of names.entries()) {
-    expect((await page.goto(destinations[index])).ok(), name).toBe(true);
-    const panel = page.getByRole('region', { name: `${name} example` });
-    await expect(page.locator('main > h1:first-child')).toHaveText(name);
-    await expect(page.locator('main > h1:first-child + p')).not.toBeEmpty();
-    await expect(page.locator('main > h1:first-child + p + .hielo-example')).toHaveAttribute(
-      'data-hielo-example',
-      name,
-    );
-    await expect(panel.locator('.hielo-demo > *').first()).toBeAttached();
-    await expect(panel.locator('code')).toContainText(name);
-    for (const [variant, source] of Object.entries(catalog[name].variants).slice(1)) {
-      await selectVariant(page, panel, variant);
-      await expect.poll(() => panel.locator('code').textContent()).toBe(source);
-      await expect(
-        panel.locator('.hielo-demo > *').first(),
-        `${name} variant ${variant}. Browser errors: ${errors.join('; ')}`,
-      ).toBeAttached();
-      if (variant === 'Window of a larger set') {
-        const table = panel.getByRole('table', { name: 'Reports', exact: true });
-        await expect(table).toHaveAttribute('aria-rowcount', '201');
-        await expect(table.locator('tbody tr').first()).toHaveAttribute('aria-rowindex', '42');
-        const columns = async (row) =>
-          Promise.all(
-            (await row.locator('th, td').all()).map(async (cell) => ({
-              name: await cell.innerText(),
-              index: await cell.getAttribute('aria-colindex'),
-            })),
-          );
-        await expect
-          .poll(
-            async () => ({
-              count: await table.getAttribute('aria-colcount'),
-              head: await columns(table.locator('thead tr')),
-              body: await columns(table.locator('tbody tr').first()),
-            }),
-            'Reports window rendered Name and Status column positions',
-          )
-          .toEqual({
-            count: '5',
-            head: [
-              { name: 'Name', index: '1' },
-              { name: 'Status', index: '5' },
-            ],
-            body: [
-              { name: 'Report 41', index: '1' },
-              { name: 'Ready', index: '5' },
-            ],
-          });
-      }
-    }
-  }
   expect(errors).toEqual([]);
 });
+
+for (let group = 0; group < GALLERY_GROUPS; group += 1) {
+  const groupNames = CATALOG_NAMES.slice(
+    group * GALLERY_SHARD_SIZE,
+    (group + 1) * GALLERY_SHARD_SIZE,
+  );
+  test(`live reference pages and variants work (group ${group + 1} of ${GALLERY_GROUPS})`, async ({
+    page,
+  }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+
+    await page.goto('index.html');
+    const destinations = new Map(
+      await page
+        .locator('.hielo-gallery > article')
+        .getByRole('link')
+        .evaluateAll((links) =>
+          links.map((link) => [link.textContent?.trim() ?? '', link.getAttribute('href')]),
+        ),
+    );
+
+    for (const name of groupNames) {
+      const href = destinations.get(name);
+      expect(href, `Missing gallery link for ${name}`).toBeTruthy();
+      expect((await page.goto(href)).ok(), name).toBe(true);
+      const panel = page.getByRole('region', { name: `${name} example` });
+      await expect(page.locator('main > h1:first-child')).toHaveText(name);
+      await expect(page.locator('main > h1:first-child + p')).not.toBeEmpty();
+      await expect(page.locator('main > h1:first-child + p + .hielo-example')).toHaveAttribute(
+        'data-hielo-example',
+        name,
+      );
+      await expect(panel.locator('.hielo-demo > *').first()).toBeAttached();
+      await expect(panel.locator('code')).toContainText(name);
+      for (const [variant, source] of Object.entries(catalog[name].variants).slice(1)) {
+        await selectVariant(page, panel, variant);
+        await expect.poll(() => panel.locator('code').textContent()).toBe(source);
+        await expect(
+          panel.locator('.hielo-demo > *').first(),
+          `${name} variant ${variant}. Browser errors: ${errors.join('; ')}`,
+        ).toBeAttached();
+        if (variant === 'Window of a larger set') {
+          const table = panel.getByRole('table', { name: 'Reports', exact: true });
+          await expect(table).toHaveAttribute('aria-rowcount', '201');
+          await expect(table.locator('tbody tr').first()).toHaveAttribute('aria-rowindex', '42');
+          const columns = async (row) =>
+            Promise.all(
+              (await row.locator('th, td').all()).map(async (cell) => ({
+                name: await cell.innerText(),
+                index: await cell.getAttribute('aria-colindex'),
+              })),
+            );
+          await expect
+            .poll(
+              async () => ({
+                count: await table.getAttribute('aria-colcount'),
+                head: await columns(table.locator('thead tr')),
+                body: await columns(table.locator('tbody tr').first()),
+              }),
+              'Reports window rendered Name and Status column positions',
+            )
+            .toEqual({
+              count: '5',
+              head: [
+                { name: 'Name', index: '1' },
+                { name: 'Status', index: '5' },
+              ],
+              body: [
+                { name: 'Report 41', index: '1' },
+                { name: 'Ready', index: '5' },
+              ],
+            });
+        }
+      }
+    }
+    expect(errors).toEqual([]);
+  });
+}
 
 test('the manual lays out the gallery and example panes at desktop and phone widths', async ({
   page,
@@ -862,7 +935,10 @@ test('an Autosuggest gallery footer handles Escape before the handbook shortcuts
   await page.keyboard.press('Enter');
   await expect(registered).toHaveAttribute('data-value', 'agent');
   await page.keyboard.press('Escape');
-  await expect(input, 'Escape returns to the combobox through the nested popup handler').toBeFocused();
+  await expect(
+    input,
+    'Escape returns to the combobox through the nested popup handler',
+  ).toBeFocused();
   await expect(input).toHaveAttribute('aria-expanded', 'false');
   await expect(input).toHaveValue('agent');
 
@@ -877,7 +953,9 @@ test('an Autosuggest gallery footer handles Escape before the handbook shortcuts
   await expect(page.locator('body')).not.toHaveAttribute('data-demo-key-reached-book');
 });
 
-test('a Menu preview changes a checkbox item in place and commits a radio item', async ({ page }) => {
+test('a Menu preview changes a checkbox item in place and commits a radio item', async ({
+  page,
+}) => {
   await page.goto('foundations/menu.html');
   const panel = page.getByRole('region', { name: 'Menu example' });
   await selectVariant(page, panel, 'Checkbox and radio items');
@@ -894,10 +972,16 @@ test('a Menu preview changes a checkbox item in place and commits a radio item',
   await expect(trigger).toHaveAttribute('aria-expanded', 'true');
   await page.getByRole('menuitemradio', { name: 'Small' }).focus();
   await page.keyboard.press('Enter');
-  await expect(trigger, 'gallery radio committed and closed').toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger, 'gallery radio committed and closed').toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   await expect(trigger).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitemradio', { name: 'Small' })).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByRole('menuitemradio', { name: 'Small' })).toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await expect(panel.locator('code')).toContainText("kind: 'checkbox'");
 });
 
@@ -912,7 +996,10 @@ test('a Menu preview shows icons, swatches and shortcuts outside item names and 
   await page.keyboard.press('ArrowDown');
   const menu = page.getByRole('menu', { name: 'Edit' });
   const paste = menu.getByRole('menuitem', { name: 'Paste', exact: true });
-  await expect(menu.getByRole('menuitem', { name: 'Undo', exact: true }), 'shortcut outside the name').toBeFocused();
+  await expect(
+    menu.getByRole('menuitem', { name: 'Undo', exact: true }),
+    'shortcut outside the name',
+  ).toBeFocused();
   await expect(paste, 'shortcut describes the item').toHaveAccessibleDescription('Ctrl+V');
   await page.keyboard.press('ArrowDown');
   await expect(paste, 'arrow reaches the decorated item').toBeFocused();
@@ -921,14 +1008,22 @@ test('a Menu preview shows icons, swatches and shortcuts outside item names and 
   const green = menu.getByRole('menuitemradio', { name: 'Green', exact: true });
   await green.focus();
   await page.keyboard.press('Enter');
-  await expect(trigger, 'gallery swatch radio committed and closed').toHaveAttribute('aria-expanded', 'false');
+  await expect(trigger, 'gallery swatch radio committed and closed').toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
   await page.keyboard.press('ArrowDown');
   await expect(green, 'the committed colour shows checked').toHaveAttribute('aria-checked', 'true');
-  await expect(menu.getByRole('menuitemradio', { name: 'Red', exact: true }), 'the other colour unchecked').toHaveAttribute('aria-checked', 'false');
+  await expect(
+    menu.getByRole('menuitemradio', { name: 'Red', exact: true }),
+    'the other colour unchecked',
+  ).toHaveAttribute('aria-checked', 'false');
   await expect(panel.locator('code')).toContainText("shortcut: 'Ctrl+V'");
 });
 
-test('a ResourceTree preview acts on the whole selection from its selection menu', async ({ page }) => {
+test('a ResourceTree preview acts on the whole selection from its selection menu', async ({
+  page,
+}) => {
   await page.goto('tree/overview.html');
   const panel = page.getByRole('region', { name: 'ResourceTree example' });
   await selectVariant(page, panel, 'Actions on the selection');
@@ -938,12 +1033,20 @@ test('a ResourceTree preview acts on the whole selection from its selection menu
   const trigger = panel.getByRole('button', { name: 'Actions for 2 selected', exact: true });
   await trigger.focus();
   await page.keyboard.press('ArrowDown');
-  await page.getByRole('menu', { name: 'Actions for 2 selected' }).getByRole('menuitem', { name: 'Share', exact: true }).click();
-  await expect(panel.locator('p[aria-live]'), 'The gallery selection menu must act on the selection').toHaveText('share: Reports, Archive');
+  await page
+    .getByRole('menu', { name: 'Actions for 2 selected' })
+    .getByRole('menuitem', { name: 'Share', exact: true })
+    .click();
+  await expect(
+    panel.locator('p[aria-live]'),
+    'The gallery selection menu must act on the selection',
+  ).toHaveText('share: Reports, Archive');
   await expect(panel.locator('code')).toContainText("placement: 'row'");
 });
 
-test('a ResourceTree preview creates a folder in place under the focused item', async ({ page }) => {
+test('a ResourceTree preview creates a folder in place under the focused item', async ({
+  page,
+}) => {
   await page.goto('tree/overview.html');
   const panel = page.getByRole('region', { name: 'ResourceTree example' });
   await selectVariant(page, panel, 'Inline create');
@@ -951,12 +1054,21 @@ test('a ResourceTree preview creates a folder in place under the focused item', 
   await item('Archive').focus();
   await panel.getByRole('button', { name: 'New folder', exact: true }).click();
   const field = panel.getByRole('textbox', { name: 'New item in Archive', exact: true });
-  await expect(field, 'The gallery create must open its field under the focused item').toBeFocused();
+  await expect(
+    field,
+    'The gallery create must open its field under the focused item',
+  ).toBeFocused();
   await field.fill('2026');
   await page.keyboard.press('Enter');
-  await expect(item('2026'), 'The gallery create must show the new item under its parent').toHaveAttribute('aria-level', '2');
+  await expect(
+    item('2026'),
+    'The gallery create must show the new item under its parent',
+  ).toHaveAttribute('aria-level', '2');
   await expect(item('2026'), 'The gallery create must focus the new item').toBeFocused();
-  await expect(panel.locator('.hielo-tree [aria-live="polite"]'), 'The gallery create must announce its outcome').toContainText('Created 2026');
+  await expect(
+    panel.locator('.hielo-tree [aria-live="polite"]'),
+    'The gallery create must announce its outcome',
+  ).toContainText('Created 2026');
   await expect(panel.locator('code')).toContainText('startCreate()');
 });
 
@@ -966,16 +1078,25 @@ test('a Menu preview names icon and swatch triggers by their labels and shows th
   await page.goto('foundations/menu.html');
   const panel = page.getByRole('region', { name: 'Menu example' });
   await selectVariant(page, panel, 'Icon and swatch triggers');
-  await expect(panel.getByRole('button', { name: 'Pen tools', exact: true }), 'gallery icon trigger named by its label').toHaveText('');
+  await expect(
+    panel.getByRole('button', { name: 'Pen tools', exact: true }),
+    'gallery icon trigger named by its label',
+  ).toHaveText('');
   const ink = panel.getByRole('button', { name: 'Ink colour, Black', exact: true });
   await ink.focus();
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('menu', { name: 'Ink colour, Black', exact: true }), 'gallery swatch menu named by the trigger').toBeVisible();
+  await expect(
+    page.getByRole('menu', { name: 'Ink colour, Black', exact: true }),
+    'gallery swatch menu named by the trigger',
+  ).toBeVisible();
   await page.getByRole('menuitemradio', { name: 'Blue', exact: true }).focus();
   await page.keyboard.press('Enter');
   const blue = panel.getByRole('button', { name: 'Ink colour, Blue', exact: true });
   await expect(blue, 'gallery swatch trigger renamed and focused').toBeFocused();
-  await expect(blue.locator('.hielo-menu__swatch'), 'gallery swatch follows the ink').toHaveCSS('background-color', 'rgb(9, 105, 218)');
+  await expect(blue.locator('.hielo-menu__swatch'), 'gallery swatch follows the ink').toHaveCSS(
+    'background-color',
+    'rgb(9, 105, 218)',
+  );
   await expect(panel.locator('code')).toContainText('swatch={ink.colour}');
 });
 
@@ -988,20 +1109,30 @@ test('a SegmentedControl preview names icon-only segments and arrows select amon
   const group = panel.getByRole('radiogroup', { name: 'Text alignment', exact: true });
   const start = group.getByRole('radio', { name: 'Align start', exact: true });
   const center = group.getByRole('radio', { name: 'Align center', exact: true });
-  await expect(start, 'gallery icon-only segment named and selected').toHaveAttribute('aria-checked', 'true');
+  await expect(start, 'gallery icon-only segment named and selected').toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await start.focus();
   await page.keyboard.press('ArrowRight');
-  await expect(center, 'gallery arrow selects the next icon segment').toHaveAttribute('aria-checked', 'true');
+  await expect(center, 'gallery arrow selects the next icon segment').toHaveAttribute(
+    'aria-checked',
+    'true',
+  );
   await expect(center).toBeFocused();
   await expect(panel.getByTestId('segmented-align')).toHaveText('center');
-  await expect(group.getByRole('radio', { name: 'Justify', exact: true })).toHaveAccessibleName('Justify');
+  await expect(group.getByRole('radio', { name: 'Justify', exact: true })).toHaveAccessibleName(
+    'Justify',
+  );
   const { catalog } = await import('../examples/catalog.mjs');
   await expect
     .poll(() => panel.locator('code').textContent())
     .toBe(catalog.SegmentedControl.variants['Icon segments']);
 });
 
-test('a Tabs preview keeps its actions outside the tab list and operates them', async ({ page }) => {
+test('a Tabs preview keeps its actions outside the tab list and operates them', async ({
+  page,
+}) => {
   await page.goto('navigation/tabs.html');
   const panel = page.getByRole('region', { name: 'Tabs example' });
   await selectVariant(page, panel, 'With actions');
@@ -1030,7 +1161,9 @@ test('a Tabs preview keeps its actions outside the tab list and operates them', 
   );
 });
 
-test('a Tabs preview removes panel padding and keeps manual keyboard activation', async ({ page }) => {
+test('a Tabs preview removes panel padding and keeps manual keyboard activation', async ({
+  page,
+}) => {
   await page.goto('navigation/tabs.html');
   const example = page.getByRole('region', { name: 'Tabs example' });
   const demo = example.locator('.hielo-demo');
@@ -1127,9 +1260,11 @@ test('a grouped KeyValuePairs preview names its list and stacks the group in one
   await selectVariant(page, panel, 'Grouped');
   const list = panel.getByRole('group', { name: 'Station configuration', exact: true });
   await expect(list, 'the preview list is not named').toBeVisible();
-  const box = async (text) => (await list.getByText(text, { exact: true }).boundingBox());
+  const box = async (text) => await list.getByText(text, { exact: true }).boundingBox();
   await expect
-    .poll(async () => (await box('Encryption')).x, { message: 'the preview group is not one column' })
+    .poll(async () => (await box('Encryption')).x, {
+      message: 'the preview group is not one column',
+    })
     .toBe((await box('Access')).x);
   expect((await box('Reading state')).x, 'the group shared a cell with a pair').not.toBe(
     (await box('Access')).x,
@@ -1142,9 +1277,10 @@ test('an ExpandableSection preview runs its header action without toggling and s
   await page.goto('navigation/expandable_section.html');
   const panel = page.getByRole('region', { name: 'ExpandableSection example' });
   await selectVariant(page, panel, 'With description and actions');
-  await expect(panel.locator('code'), 'the variant source does not use headerActions').toContainText(
-    '{#snippet headerActions()}',
-  );
+  await expect(
+    panel.locator('code'),
+    'the variant source does not use headerActions',
+  ).toContainText('{#snippet headerActions()}');
   const section = panel.getByRole('button', { name: 'Backups', exact: true });
   await expect(section).toHaveAccessibleDescription('Copies kept for 30 days.');
   const action = panel.getByRole('button', { name: 'Back up now', exact: true });
@@ -1169,10 +1305,9 @@ test('a sticky Header preview stays at the top of its scrolling panel', async ({
   await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBeGreaterThan(60);
   const top = (await scroller.boundingBox()).y;
   await expect
-    .poll(
-      async () => Math.abs((await header.boundingBox()).y - top),
-      { message: 'sticky header stayed at the scroller top' },
-    )
+    .poll(async () => Math.abs((await header.boundingBox()).y - top), {
+      message: 'sticky header stayed at the scroller top',
+    })
     .toBeLessThanOrEqual(1);
 });
 
@@ -1191,9 +1326,7 @@ test('a LiveRegion preview shows its content in place and writes it to the live 
   await select.click();
   await expect(shown).toHaveText('1 of 3 reports selected');
   // The text reaches the live element after the component's short write delay.
-  await expect(region, 'live region received the shown text').toHaveText(
-    '1 of 3 reports selected',
-  );
+  await expect(region, 'live region received the shown text').toHaveText('1 of 3 reports selected');
 });
 
 test('an EmptyState preview draws its decorative icon before the heading', async ({ page }) => {
@@ -1225,15 +1358,13 @@ test('an inline-block Box preview renders the display its source names', async (
     await details.evaluate((element) => getComputedStyle(element).display),
     await details.isVisible(),
   ];
-  await expect.poll(displayAndVisibility, { message: 'mounted Box starts collapsed' }).toEqual([
-    'none',
-    false,
-  ]);
+  await expect
+    .poll(displayAndVisibility, { message: 'mounted Box starts collapsed' })
+    .toEqual(['none', false]);
   await preview.getByRole('button', { name: 'Show details', exact: true }).click();
-  await expect.poll(displayAndVisibility, { message: 'mounted Box reveals details' }).toEqual([
-    'inline',
-    true,
-  ]);
+  await expect
+    .poll(displayAndVisibility, { message: 'mounted Box reveals details' })
+    .toEqual(['inline', true]);
 
   await selectVariant(page, panel, 'Logical float');
   await expect(panel.locator('code')).toContainText('float="start"');
@@ -1266,7 +1397,10 @@ test('an OptionList preview adds region codes while names and selection follow t
   const west = listbox.getByRole('option', { name: /^US West/ });
   const quebec = listbox.getByRole('option', { name: /^Québec/ });
   const westCode = west.getByText('PDX', { exact: true });
-  await expect(east.getByText('IAD', { exact: true }), 'the option renders its authored code').toBeVisible();
+  await expect(
+    east.getByText('IAD', { exact: true }),
+    'the option renders its authored code',
+  ).toBeVisible();
   await expect(europe.getByText('FRA', { exact: true })).toBeVisible();
   await expect(west).toHaveAccessibleDescription('Unavailable during maintenance');
   await expect(west).toHaveAttribute('aria-disabled', 'true');
@@ -1306,7 +1440,9 @@ test('an OptionList preview adds region codes while names and selection follow t
   }
 });
 
-test('a long OptionList preview pages by its viewport and reaches unrendered ones', async ({ page }) => {
+test('a long OptionList preview pages by its viewport and reaches unrendered ones', async ({
+  page,
+}) => {
   await page.goto('forms/option_list.html');
   const panel = page.getByRole('region', { name: 'OptionList example' });
   await selectVariant(page, panel, 'Long list');
@@ -1319,7 +1455,11 @@ test('a long OptionList preview pages by its viewport and reaches unrendered one
   // Inside the scrolling list's visible box, with sub-pixel slack.
   const revealed = async (element) => {
     const [outer, inner] = [await listbox.boundingBox(), await element.boundingBox()];
-    return inner !== null && inner.y >= outer.y - 1 && inner.y + inner.height <= outer.y + outer.height + 1;
+    return (
+      inner !== null &&
+      inner.y >= outer.y - 1 &&
+      inner.y + inner.height <= outer.y + outer.height + 1
+    );
   };
   await expect(last, 'long list rendered only options near view').toHaveCount(0);
   await listbox.focus();
@@ -1339,7 +1479,9 @@ test('a long OptionList preview pages by its viewport and reaches unrendered one
   await expect.poll(() => revealed(target)).toBe(true);
   await page.keyboard.press('End');
   await expect.poll(active).toBe('Agent 200');
-  await expect.poll(() => revealed(last), { message: 'end option revealed in the list' }).toBe(true);
+  await expect
+    .poll(() => revealed(last), { message: 'end option revealed in the list' })
+    .toBe(true);
   await page.keyboard.press('Enter');
   await expect(panel.getByText('Chosen: agent-200')).toBeVisible();
 });
@@ -1403,10 +1545,16 @@ test('a long Select preview reveals an unrendered host in its fitted list and ch
   // Inside the scrolling list's visible box, with sub-pixel slack.
   const revealed = async () => {
     const [outer, inner] = [await listbox.boundingBox(), await last.boundingBox()];
-    return inner !== null && inner.y >= outer.y - 1 && inner.y + inner.height <= outer.y + outer.height + 1;
+    return (
+      inner !== null &&
+      inner.y >= outer.y - 1 &&
+      inner.y + inner.height <= outer.y + outer.height + 1
+    );
   };
   await expect.poll(revealed, { message: 'End revealed the last host in the list' }).toBe(true);
-  await expect(page.locator('.hielo-dropdown:popover-open').getByText('200 hosts in this account.')).toBeVisible();
+  await expect(
+    page.locator('.hielo-dropdown:popover-open').getByText('200 hosts in this account.'),
+  ).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(panel.getByText('Chosen: host-200')).toBeVisible();
 });
@@ -1430,7 +1578,8 @@ test('every variant name is visible as a button and sequential Tab reaches and s
 
   // Safari reaches buttons with Option-Tab.
   const forward = browserName === 'webkit' ? 'Alt+Tab' : 'Tab';
-  const focused = (index) => buttons.nth(index).evaluate((button) => button === document.activeElement);
+  const focused = (index) =>
+    buttons.nth(index).evaluate((button) => button === document.activeElement);
   await page.getByRole('button', { name: 'Change theme' }).focus();
   for (let presses = 0; !(await focused(0)); presses += 1) {
     expect(presses, 'Tab reaches the first variant button').toBeLessThan(40);
@@ -1485,10 +1634,14 @@ test('the live demo spans the example content width above its source at desktop 
     });
     for (const part of ['.hielo-preview', '.hielo-example-source']) {
       const box = await panel.locator(part).boundingBox();
-      expect(Math.abs(box.x - content.x), `${part} start at ${width} on ${name}`).toBeLessThanOrEqual(sub);
-      expect(Math.abs(box.width - content.width), `${part} width at ${width} on ${name}`).toBeLessThanOrEqual(
-        sub,
-      );
+      expect(
+        Math.abs(box.x - content.x),
+        `${part} start at ${width} on ${name}`,
+      ).toBeLessThanOrEqual(sub);
+      expect(
+        Math.abs(box.width - content.width),
+        `${part} width at ${width} on ${name}`,
+      ).toBeLessThanOrEqual(sub);
     }
     const demo = await panel.locator('.hielo-preview').boundingBox();
     const source = await panel.locator('.hielo-example-source').boundingBox();
@@ -1498,9 +1651,10 @@ test('the live demo spans the example content width above its source at desktop 
     // Names wrap inside the example rather than running past it or hiding.
     for (const button of await buttons.all()) {
       const box = await button.boundingBox();
-      expect(box.x + box.width, `variant button inside the example at ${width} on ${name}`).toBeLessThanOrEqual(
-        content.x + content.width + sub,
-      );
+      expect(
+        box.x + box.width,
+        `variant button inside the example at ${width} on ${name}`,
+      ).toBeLessThanOrEqual(content.x + content.width + sub);
     }
     await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(width);
   }
@@ -1552,21 +1706,26 @@ test('the live demo spans the example content width above its source at desktop 
         await expect(page.locator('html')).toHaveCSS('direction', 'ltr');
         await expect(page.locator('#sidebar')).toHaveCSS('direction', 'ltr');
 
-        const [toolbarBox, variantBox, labelBox, pickerBox, headerBox, copyBox] =
-          await Promise.all(
-            [tools, firstVariant, label, picker, sourceHeader, copy].map((item) => item.boundingBox()),
-          );
+        const [toolbarBox, variantBox, labelBox, pickerBox, headerBox, copyBox] = await Promise.all(
+          [tools, firstVariant, label, picker, sourceHeader, copy].map((item) =>
+            item.boundingBox(),
+          ),
+        );
         const variantsBox = await variants.boundingBox();
-        expect(variantsBox.y, `the configuration row sits below the language picker at ${where}`)
-          .toBeGreaterThanOrEqual(labelBox.y + labelBox.height - sub);
+        expect(
+          variantsBox.y,
+          `the configuration row sits below the language picker at ${where}`,
+        ).toBeGreaterThanOrEqual(labelBox.y + labelBox.height - sub);
         expect(
           await label.evaluate((node) => node.parentElement.firstElementChild === node),
           `the language picker is first in toolbar DOM order at ${where}`,
         ).toBe(true);
         await picker.focus();
         await page.keyboard.press(browserName === 'webkit' ? 'Alt+Tab' : 'Tab');
-        await expect(firstVariant, `the first configuration follows the picker at ${where}`)
-          .toBeFocused();
+        await expect(
+          firstVariant,
+          `the first configuration follows the picker at ${where}`,
+        ).toBeFocused();
 
         const inlineStart = (box) => (dir === 'rtl' ? box.x + box.width : box.x);
         for (const [item, owner] of [
@@ -1577,34 +1736,48 @@ test('the live demo spans the example content width above its source at desktop 
           expect(Math.abs(inlineStart(item) - inlineStart(owner)), where).toBeLessThanOrEqual(sub);
         }
         const caption = await label.evaluate((node) => {
-          const text = [...node.childNodes].find((child) => child.nodeType === 3 && child.textContent.trim());
+          const text = [...node.childNodes].find(
+            (child) => child.nodeType === 3 && child.textContent.trim(),
+          );
           const range = document.createRange();
           range.selectNodeContents(text);
           return range.getBoundingClientRect().toJSON();
         });
         if (dir === 'rtl') {
-          expect(caption.left, `the picker caption precedes its select at ${where}`)
-            .toBeGreaterThanOrEqual(pickerBox.x + pickerBox.width - sub);
+          expect(
+            caption.left,
+            `the picker caption precedes its select at ${where}`,
+          ).toBeGreaterThanOrEqual(pickerBox.x + pickerBox.width - sub);
           await copy.click();
           await expect(status).toHaveText(copied);
           const statusBox = await status.boundingBox();
-          expect(statusBox.x + statusBox.width, `copy status follows the button at ${where}`)
-            .toBeLessThanOrEqual(copyBox.x + sub);
-          const clipboard = await page.evaluate((engine) =>
-            engine === 'chromium' ? navigator.clipboard.readText() : window.hieloCopied, browserName);
+          expect(
+            statusBox.x + statusBox.width,
+            `copy status follows the button at ${where}`,
+          ).toBeLessThanOrEqual(copyBox.x + sub);
+          const clipboard = await page.evaluate(
+            (engine) =>
+              engine === 'chromium' ? navigator.clipboard.readText() : window.hieloCopied,
+            browserName,
+          );
           expect(clipboard).toBe(source);
         } else {
-          expect(caption.right, `the picker caption precedes its select at ${where}`)
-            .toBeLessThanOrEqual(pickerBox.x + sub);
+          expect(
+            caption.right,
+            `the picker caption precedes its select at ${where}`,
+          ).toBeLessThanOrEqual(pickerBox.x + sub);
           await expect(status).toHaveText('Copied');
           const statusBox = await status.boundingBox();
-          expect(statusBox.x, `copy status follows the button at ${where}`)
-            .toBeGreaterThanOrEqual(copyBox.x + copyBox.width - sub);
+          expect(statusBox.x, `copy status follows the button at ${where}`).toBeGreaterThanOrEqual(
+            copyBox.x + copyBox.width - sub,
+          );
         }
         expect(await code.textContent()).toBe(source);
         expect(await demo.evaluate((node, original) => node === original, retainedDemo)).toBe(true);
         await expect(firstVariant).toHaveAttribute('aria-pressed', 'true');
-        await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(width);
+        await expect(page.evaluate(() => document.documentElement.scrollWidth)).resolves.toBe(
+          width,
+        );
       }
     }
   }
@@ -1639,10 +1812,13 @@ test('the current variant reads at 4.5:1 in every manual theme and keeps a cue i
     current.evaluate((button) => {
       const style = getComputedStyle(button);
       const luminance = (color) => {
-        const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map((part) => {
-          const value = Number(part) / 255;
-          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
-        });
+        const [r, g, b] = color
+          .match(/[\d.]+/g)
+          .slice(0, 3)
+          .map((part) => {
+            const value = Number(part) / 255;
+            return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+          });
         return 0.2126 * r + 0.7152 * g + 0.0722 * b;
       };
       const [light, dark] = [luminance(style.color), luminance(style.backgroundColor)].sort(
@@ -1660,7 +1836,8 @@ test('the current variant reads at 4.5:1 in every manual theme and keeps a cue i
   if (browserName !== 'chromium') return;
   // Forced colours replace the fill; the underline still marks the current variant.
   await page.emulateMedia({ forcedColors: 'active' });
-  const line = (locator) => locator.evaluate((button) => getComputedStyle(button).textDecorationLine);
+  const line = (locator) =>
+    locator.evaluate((button) => getComputedStyle(button).textDecorationLine);
   expect(await line(current), 'pressed variant cue in forced colours').toBe('underline');
   const other = panel
     .getByRole('group', { name: 'Checkbox variants' })
@@ -1674,7 +1851,10 @@ test('Firefox and WebKit hand the selected variant exact source to the clipboard
   baseURL,
   browserName,
 }) => {
-  test.skip(browserName === 'chromium', 'Chromium reads the real clipboard back in the tests above.');
+  test.skip(
+    browserName === 'chromium',
+    'Chromium reads the real clipboard back in the tests above.',
+  );
   const { catalog } = await import('../examples/catalog.mjs');
   // Headless Firefox and WebKit cannot read the clipboard back, so record what each copy path hands
   // over: the Clipboard API's argument on a secure page, the copied selection on plain HTTP.
@@ -1718,7 +1898,9 @@ test('Firefox and WebKit hand the selected variant exact source to the clipboard
   }
 });
 
-test('the Tabs preview keeps its panel text selectable but not its tab labels', async ({ page }) => {
+test('the Tabs preview keeps its panel text selectable but not its tab labels', async ({
+  page,
+}) => {
   await page.goto('navigation/tabs.html');
   const panel = page.getByRole('region', { name: 'Tabs example' });
   await selectVariant(page, panel, 'Default');
@@ -1738,7 +1920,9 @@ test('the Tabs preview keeps its panel text selectable but not its tab labels', 
   expect(selected, 'a tab label was selected').not.toMatch(/Overview|Activity/);
 });
 
-test('the TablePreferences example saves accepted choices and discards canceled drafts', async ({ page }) => {
+test('the TablePreferences example saves accepted choices and discards canceled drafts', async ({
+  page,
+}) => {
   await page.goto('table/table_preferences.html');
   const panel = page.getByRole('region', { name: 'TablePreferences example' });
   const tableRegion = panel.getByRole('region', { name: 'Reports' });

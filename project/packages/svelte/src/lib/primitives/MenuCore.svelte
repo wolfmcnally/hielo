@@ -89,6 +89,7 @@
 <script lang="ts">
   import { matchesTokens, searchTokens } from '@wolfmcnally/hielo-core';
   import { untrack, type Snippet } from 'svelte';
+  import { activeElementOf } from '../a11y/focus.js';
   import { createRovingFocus, isTyping } from '../a11y/roving-focus.js';
   import { useHieloLocale } from '../locale/context.svelte.js';
   import { anchorOverlay } from '../overlay/position.js';
@@ -353,7 +354,7 @@
     if (hoverVisit && open && pressingTrigger && pressByMouse) {
       hoverVisit = false;
       event.preventDefault();
-      if (!popup?.contains(document.activeElement)) {
+      if (!popup?.contains(activeElementOf(popup))) {
         focusEdge('first');
       }
     }
@@ -370,7 +371,7 @@
     }
     if (open) {
       // Light dismiss: focus stays where the user put it unless it was inside the popup.
-      const inside = popup?.contains(document.activeElement) ?? false;
+      const inside = popup?.contains(activeElementOf(popup)) ?? false;
       markClosed();
       if (inside) {
         focusReturn();

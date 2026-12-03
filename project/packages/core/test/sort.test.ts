@@ -115,8 +115,12 @@ describe('sorting', () => {
 
   it('orders strings by code point outside digit runs', () => {
     expect(compareValues('\uE000', '\u{1F600}')).toBe(-1);
+    expect(compareValues('\u{1F600}a', '\u{1F600}b')).toBe(-1);
     expect(compareValues('a!', 'a2')).toBe(-1);
     expect(compareValues('!', '2')).toBe(-1);
+    expect(compareValues('n0009007199254740993', 'n9007199254740992')).toBe(1);
+    expect(compareValues('n000', 'n0')).toBe(1);
+    expect(compareValues('n007', 'n7')).toBe(-1);
   });
 
   it('ranks missing and unsupported values consistently when called directly', () => {

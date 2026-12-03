@@ -59,6 +59,22 @@ describe('createTypeahead', () => {
     expect(typeahead.match('u', labels, 2)).toBe(3);
   });
 
+  it('reads labels lazily through matchAt and stops once matched', () => {
+    let reads = 0;
+    const typeahead = createTypeahead({ now: () => 0 });
+    const found = typeahead.matchAt(
+      'c',
+      10_000,
+      (i) => {
+        reads += 1;
+        return i === 1 ? 'Copy' : 'Other';
+      },
+      0,
+    );
+    expect(found).toBe(1);
+    expect(reads).toBe(1);
+  });
+
   it('starts a new prefix after the timeout', () => {
     let time = 0;
     const typeahead = createTypeahead({ now: () => time });

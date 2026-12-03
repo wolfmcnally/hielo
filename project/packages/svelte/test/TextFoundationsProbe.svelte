@@ -15,7 +15,7 @@
 <script lang="ts">
   import Avatar from '../src/lib/primitives/Avatar.svelte';
   import Link from '../src/lib/primitives/Link.svelte';
-  import List from '../src/lib/layout/List.svelte';
+  import List from '../src/lib/list/List.svelte';
   import TextContent from '../src/lib/layout/TextContent.svelte';
   import HieloLocale from '../src/lib/locale/HieloLocale.svelte';
 

@@ -10,7 +10,14 @@
   } from '../../../docs/examples/locale/locale.js';
 
   import LocalePage from './locale/LocalePage.svelte';
+  import ChoiceExample from './primitives/ChoiceExample.svelte';
+  import DateExample from './primitives/DateExample.svelte';
+  import FileUploadExample from './primitives/FileUploadExample.svelte';
+  import FormExample from './primitives/FormExample.svelte';
+  import FormLayoutExample from './primitives/FormLayoutExample.svelte';
+  import LayoutExample from './primitives/LayoutExample.svelte';
   import PrimitivesPage from './primitives/PrimitivesPage.svelte';
+  import SelectionExample from './primitives/SelectionExample.svelte';
   import Settings, { initialSettings } from './Settings.svelte';
   import RemoteExample from './RemoteExample.svelte';
   import AuthoredFilterControls from './table/AuthoredFilterControls.svelte';
@@ -69,7 +76,38 @@
     lang={settings.messages === 'pseudo' ? englishDemoLocale.tag : active.tag}
     dir={settings.pack?.dir}
   >
-    {#if route}
+    {#if hash === '#/primitives/choice'}
+      <section id="example-choice" aria-labelledby="title-choice">
+        <h1 id="title-choice">Choice controls</h1>
+        <ChoiceExample />
+      </section>
+    {:else if hash === '#/primitives/dates'}
+      <section id="example-dates" aria-labelledby="title-dates">
+        <h1 id="title-dates">Dates and times</h1>
+        <DateExample />
+      </section>
+    {:else if hash === '#/primitives/forms'}
+      <section id="example-forms" aria-labelledby="title-forms">
+        <h1 id="title-forms">Forms</h1>
+        <FormLayoutExample />
+        <FormExample hideReplicaFill showReplicaReferences />
+      </section>
+    {:else if hash === '#/primitives/files'}
+      <section id="example-files" aria-labelledby="title-files">
+        <h1 id="title-files">File upload</h1>
+        <FileUploadExample />
+      </section>
+    {:else if hash === '#/primitives/layout'}
+      <section id="example-layout" aria-labelledby="title-layout">
+        <h1 id="title-layout">Layout</h1>
+        <LayoutExample />
+      </section>
+    {:else if hash === '#/primitives/selection'}
+      <section id="example-selection" aria-labelledby="title-selection">
+        <h1 id="title-selection">Control text selection</h1>
+        <SelectionExample />
+      </section>
+    {:else if route}
       <PrimitivesPage example={route[1]} theme={settings.theme} />
     {:else if hash === '#/locale'}
       <LocalePage marked={settings.messages === 'pseudo'} />

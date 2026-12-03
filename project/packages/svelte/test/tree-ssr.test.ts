@@ -1,6 +1,7 @@
 import { render } from 'svelte/server';
 import { describe, expect, it } from 'vitest';
 
+import MoveDialog from '../src/lib/tree/MoveDialog.svelte';
 import TreeProbe from './TreeProbe.svelte';
 
 type View =
@@ -116,5 +117,32 @@ describe('hierarchy on the server', () => {
     const indexes = [...html.matchAll(/<tr[^>]*aria-rowindex="(\d+)"/g)].map((m) => m[1]);
     expect(indexes).toEqual(['1', '2', '3', '4', '5', '6', '7', '8']);
     expect(html).toMatch(/<tr[^>]*data-hielo-spacer[^>]*aria-hidden="true"/);
+  });
+
+  it('does not project destination tree items or evaluate move rules while MoveDialog is closed', () => {
+    let destinationChecks = 0;
+    let moveChecks = 0;
+    const { body: html } = render(MoveDialog<{ readonly name: string }>, {
+      props: {
+        open: false,
+        records: [
+          { id: 'a', value: { name: 'Alpha' } },
+          { id: 'b', value: { name: 'Beta' }, parentId: 'a' },
+        ],
+        ids: ['b'],
+        itemLabel: (record) => record.value.name,
+        isDestination: () => {
+          destinationChecks += 1;
+          return true;
+        },
+        canMove: () => {
+          moveChecks += 1;
+          return true as const;
+        },
+        onMove: () => {},
+      },
+    });
+    expect(html).not.toContain('role="treeitem"');
+    expect([destinationChecks, moveChecks]).toEqual([0, 0]);
   });
 });

@@ -34,7 +34,7 @@ import { parse as parseSvelte } from 'svelte/compiler';
 import ts from 'typescript';
 
 import { catalog } from '../docs/examples/catalog.mjs';
-import { browserProfile, touchSpec } from './browser-profile.mjs';
+import { browserProfile, releaseSpec, touchSpec } from './browser-profile.mjs';
 import { aliases, analyze, resolveSpecifier, specifiersOf } from './module-graph.mjs';
 import { listPlaywright, listVitest, SUITES } from './test-discovery.mjs';
 
@@ -588,6 +588,9 @@ function guard(m, map, found) {
   if (!profile.touch && !specs.delete(touchSpec)) {
     throw new Full(`guard: e2e map is missing release-only ${touchSpec}`);
   }
+  if (profile.name !== 'release' && !specs.delete(releaseSpec)) {
+    throw new Full(`guard: e2e map is missing release-only ${releaseSpec}`);
+  }
   if (!sameSet(specs, new Set(found.e2e))) {
     const missing = found.e2e.filter((file) => !specs.has(file));
     const extra = [...specs].filter((file) => !found.e2e.includes(file));
@@ -962,8 +965,12 @@ export async function select(
         if (hits.length === 0) throw new Full(`unreached-local:${path}`);
         for (const member of hits) add(member, `imports ${path}`);
       }
-      // Declared inputs select their readers whatever else the path is.
-      for (const owner of inputOwners(map, path)) add(memberOf(owner), `input ${path}`);
+      // Declared inputs select their readers whatever else the path is (when discovered in this profile).
+      for (const owner of inputOwners(map, path)) {
+        if (!owner.startsWith(SUITES.e2e) || plans.has(owner)) {
+          add(memberOf(owner), `input ${path}`);
+        }
+      }
       // A cited example source also feeds the snippet proof.
       if (
         chapters.some((chapter) => [...m.read(chapter).matchAll(CITED)].some((c) => c[1] === path))

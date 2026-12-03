@@ -41,62 +41,72 @@ function sign(difference: number): number {
   return difference < 0 ? -1 : difference > 0 ? 1 : 0;
 }
 
-const DIGIT = /^[0-9]$/u;
+function isAsciiDigit(codePoint: number): boolean {
+  return codePoint >= 48 && codePoint <= 57;
+}
 
 // Compares two strings by Unicode code point, except that runs of ASCII digits compare by
 // numeric value (leading zeros ignored). Character by character, so a digit run is compared as
 // a number only against another digit run; anywhere else a digit is just its code point.
 function compareNatural(a: string, b: string): number {
-  const x = Array.from(a);
-  const y = Array.from(b);
   let i = 0;
   let j = 0;
-  while (i < x.length && j < y.length) {
-    if (DIGIT.test(x[i]!) && DIGIT.test(y[j]!)) {
-      let iEnd = i;
-      while (iEnd < x.length && DIGIT.test(x[iEnd]!)) {
+  while (i < a.length && j < b.length) {
+    const cpA = a.codePointAt(i)!;
+    const cpB = b.codePointAt(j)!;
+    if (isAsciiDigit(cpA) && isAsciiDigit(cpB)) {
+      let iEnd = i + 1;
+      while (iEnd < a.length && isAsciiDigit(a.charCodeAt(iEnd))) {
         iEnd += 1;
       }
-      let jEnd = j;
-      while (jEnd < y.length && DIGIT.test(y[jEnd]!)) {
+      let jEnd = j + 1;
+      while (jEnd < b.length && isAsciiDigit(b.charCodeAt(jEnd))) {
         jEnd += 1;
       }
-      const left = x
-        .slice(i, iEnd)
-        .join('')
-        .replace(/^0+(?=\d)/u, '');
-      const right = y
-        .slice(j, jEnd)
-        .join('')
-        .replace(/^0+(?=\d)/u, '');
-      const order = left.length - right.length || compareCodePoints(left, right);
-      if (order !== 0) {
-        return sign(order);
+      let iStart = i;
+      while (iStart < iEnd - 1 && a.charCodeAt(iStart) === 48) {
+        iStart += 1;
+      }
+      let jStart = j;
+      while (jStart < jEnd - 1 && b.charCodeAt(jStart) === 48) {
+        jStart += 1;
+      }
+      const lengthOrder = iEnd - iStart - (jEnd - jStart);
+      if (lengthOrder !== 0) {
+        return sign(lengthOrder);
+      }
+      for (let k = 0; k < iEnd - iStart; k += 1) {
+        const digitOrder = a.charCodeAt(iStart + k) - b.charCodeAt(jStart + k);
+        if (digitOrder !== 0) {
+          return sign(digitOrder);
+        }
       }
       i = iEnd;
       j = jEnd;
     } else {
-      const order = x[i]!.codePointAt(0)! - y[j]!.codePointAt(0)!;
-      if (order !== 0) {
-        return sign(order);
+      if (cpA !== cpB) {
+        return cpA < cpB ? -1 : 1;
       }
-      i += 1;
-      j += 1;
+      i += cpA > 0xffff ? 2 : 1;
+      j += cpB > 0xffff ? 2 : 1;
     }
   }
-  return sign(x.length - i - (y.length - j));
+  return sign(a.length - i - (b.length - j));
 }
 
 function compareCodePoints(a: string, b: string): number {
-  const x = Array.from(a);
-  const y = Array.from(b);
-  for (let i = 0; i < Math.min(x.length, y.length); i += 1) {
-    const order = x[i]!.codePointAt(0)! - y[i]!.codePointAt(0)!;
-    if (order !== 0) {
-      return sign(order);
+  let i = 0;
+  let j = 0;
+  while (i < a.length && j < b.length) {
+    const cpA = a.codePointAt(i)!;
+    const cpB = b.codePointAt(j)!;
+    if (cpA !== cpB) {
+      return cpA < cpB ? -1 : 1;
     }
+    i += cpA > 0xffff ? 2 : 1;
+    j += cpB > 0xffff ? 2 : 1;
   }
-  return sign(x.length - y.length);
+  return sign(a.length - i - (b.length - j));
 }
 
 /**
@@ -158,6 +168,116 @@ export function createComparator<T>(
         order = leftMissing === rightMissing ? 0 : leftMissing ? 1 : -1;
       } else {
         order = direction * sign((column.compare ?? compareValues)(left, right));
+      }
+      if (order !== 0) {
+        return order;
+      }
+    }
+    return 0;
+  };
+}
+
+interface DefaultSortKey {
+  readonly rank: number;
+  readonly raw: unknown;
+  readonly normalized?: string;
+}
+
+interface CustomSortKey {
+  readonly missing: boolean;
+  readonly raw: unknown;
+}
+
+/**
+ * Internal comparator for sorting `ResourceRecord<T>` lists in one projection pass.
+ * Returns `undefined` when no sort rules apply so callers can skip sorting altogether,
+ * and caches per-record extracted/normalized keys lazily per accessed rule.
+ */
+export function createCachedRecordComparator<T>(
+  rules: readonly SortRule[],
+  columns: Readonly<Record<string, SortColumn<T>>>,
+): ((a: { readonly value: T }, b: { readonly value: T }) => number) | undefined {
+  const active = rules.flatMap((rule) => {
+    if (!Object.hasOwn(columns, rule.columnId)) {
+      return [];
+    }
+    const column = columns[rule.columnId]!;
+    return [
+      {
+        column,
+        direction: rule.direction === 'desc' ? -1 : 1,
+        defaultKeys:
+          column.compare === undefined
+            ? new Map<{ readonly value: T }, DefaultSortKey>()
+            : undefined,
+        customKeys:
+          column.compare !== undefined
+            ? new Map<{ readonly value: T }, CustomSortKey>()
+            : undefined,
+      },
+    ];
+  });
+  if (active.length === 0) {
+    return undefined;
+  }
+  return (a, b) => {
+    for (const rule of active) {
+      let order: number;
+      if (rule.defaultKeys !== undefined) {
+        let left = rule.defaultKeys.get(a);
+        if (left === undefined) {
+          const raw = rule.column.value(a.value);
+          const r = rank(raw);
+          left =
+            r === 3 ? { rank: r, raw, normalized: normalizeText(raw as string) } : { rank: r, raw };
+          rule.defaultKeys.set(a, left);
+        }
+        let right = rule.defaultKeys.get(b);
+        if (right === undefined) {
+          const raw = rule.column.value(b.value);
+          const r = rank(raw);
+          right =
+            r === 3 ? { rank: r, raw, normalized: normalizeText(raw as string) } : { rank: r, raw };
+          rule.defaultKeys.set(b, right);
+        }
+        if (left.rank === -1 || right.rank === -1) {
+          order = left.rank === right.rank ? 0 : left.rank === -1 ? 1 : -1;
+        } else if (left.rank !== right.rank) {
+          order = rule.direction * sign(left.rank - right.rank);
+        } else if (left.rank === 0) {
+          order = rule.direction * sign(Number(left.raw) - Number(right.raw));
+        } else if (left.rank === 1) {
+          const x = left.raw as number;
+          const y = right.raw as number;
+          order = rule.direction * (x < y ? -1 : x > y ? 1 : 0);
+        } else if (left.rank === 2) {
+          order =
+            rule.direction * sign((left.raw as Date).getTime() - (right.raw as Date).getTime());
+        } else {
+          order =
+            rule.direction *
+            (compareNatural(left.normalized!, right.normalized!) ||
+              compareCodePoints(left.raw as string, right.raw as string));
+        }
+      } else {
+        const keys = rule.customKeys!;
+        let left = keys.get(a);
+        if (left === undefined) {
+          const raw = rule.column.value(a.value);
+          left = { missing: isMissing(raw), raw };
+          keys.set(a, left);
+        }
+        let right = keys.get(b);
+        if (right === undefined) {
+          const raw = rule.column.value(b.value);
+          right = { missing: isMissing(raw), raw };
+          keys.set(b, right);
+        }
+        if (left.missing || right.missing) {
+          order = left.missing === right.missing ? 0 : left.missing ? 1 : -1;
+        } else {
+          order = rule.direction * sign(rule.column.compare!(left.raw, right.raw));
+        }
       }
       if (order !== 0) {
         return order;

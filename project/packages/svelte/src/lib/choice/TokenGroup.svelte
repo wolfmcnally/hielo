@@ -27,15 +27,9 @@
 </script>
 
 <script lang="ts" generics="T extends TokenItem">
-  import '../layout/layout.css';
-
-  import { join } from '../layout/classes.js';
   import TokenList from '../tokens/TokenList.svelte';
 
   let { outerPadding = false, class: className, ...props }: TokenGroupProps<T> = $props();
 </script>
 
-<TokenList
-  {...props}
-  class={outerPadding ? join(['hielo-box--padding-2', className]) : className}
-/>
+<TokenList {...props} {outerPadding} class={className} />

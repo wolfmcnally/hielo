@@ -6,6 +6,7 @@
   `canMove` and performs the move in `onMove`.
 -->
 <script lang="ts" generics="T">
+  import { createMoveIndex } from '@wolfmcnally/hielo-core';
   import type {
     ResourceId,
     ResourceRecord,
@@ -13,7 +14,6 @@
     SelectionState,
   } from '@wolfmcnally/hielo-core';
   import { untrack } from 'svelte';
-  import { SvelteSet } from 'svelte/reactivity';
 
   import {
     destinationIds,
@@ -80,8 +80,10 @@
   let wasOpen = false;
   let previousSource: ResourceSource<T> | undefined;
   let preset = $state.raw<ResourceId | readonly ResourceId[] | null>();
-  const openedForPreset = new SvelteSet<ResourceId>();
-  const presetCursors = new SvelteSet<string>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, not state
+  const openedForPreset = new Set<ResourceId>();
+  // eslint-disable-next-line svelte/prefer-svelte-reactivity -- bookkeeping, not state
+  const presetCursors = new Set<string>();
   $effect.pre(() => {
     if (open && !wasOpen) {
       moving = [...ids];
@@ -110,15 +112,19 @@
       choice = first === undefined ? { kind: 'none' } : { kind: 'resource', id: first };
     },
   };
-  const localCollection = createResourceCollection<T>({
-    ...selectionOptions,
-    local: {
-      records: () => records.filter((record) => destinationSet.has(record.id)),
-      access: { searchable: () => [], property: () => undefined },
-      columns: {},
-    },
-    isDisabled: (id) => refusal(id) !== undefined,
-  });
+  const localCollection = $derived(
+    open && source === undefined
+      ? createResourceCollection<T>({
+          ...selectionOptions,
+          local: {
+            records: () => records.filter((record) => destinationSet.has(record.id)),
+            access: { searchable: () => [], property: () => undefined },
+            columns: {},
+          },
+          isDisabled: (id) => refusal(id) !== undefined,
+        })
+      : undefined,
+  );
   const remoteCollection = $derived(
     open && source !== undefined
       ? createResourceCollection<T>({
@@ -130,18 +136,32 @@
   );
   const collection = $derived(source === undefined ? localCollection : remoteCollection);
   const loaded = $derived(remoteCollection?.currentRecords() ?? []);
-  const evidence = $derived(source === undefined ? records : moveEvidence(records, loaded, moving));
+  const evidence = $derived(
+    !open ? [] : source === undefined ? records : moveEvidence(records, loaded, moving),
+  );
+  const moveIndex = $derived(open ? createMoveIndex(evidence) : undefined);
   // The shared rule: the drag path in the tree and the treegrid asks the same questions.
-  const destinationSet = $derived.by(() => {
+  const destinationSet = $derived.by((): ReadonlySet<ResourceId> => {
+    if (!open) {
+      return new Set<ResourceId>();
+    }
     const known = destinationIds(evidence, isDestination);
     return source === undefined
       ? known
       : new Set(loaded.filter((record) => known.has(record.id)).map((record) => record.id));
   });
   function refusal(target: ResourceId | null): string | undefined {
-    return moveRefusal(evidence, moving, target, { isDestination, canMove }, t, destinationSet);
+    return moveRefusal(
+      evidence,
+      moving,
+      target,
+      { isDestination, canMove },
+      t,
+      destinationSet,
+      moveIndex,
+    );
   }
-  const topRefusal = $derived(refusal(null));
+  const topRefusal = $derived(open ? refusal(null) : undefined);
   const target = $derived(
     choice.kind === 'top' ? null : choice.kind === 'resource' ? choice.id : undefined,
   );

@@ -342,7 +342,7 @@ export function createDrag(options: DragOptions): Drag {
       const drop = () => {
         retarget();
         const chosen = target;
-        const refused = chosen === undefined ? undefined : options.refusal(chosen);
+        const refused = chosen === undefined ? undefined : shownRefusal;
         try {
           if (chosen !== undefined && refused === undefined) {
             options.onDrop(key, chosen);

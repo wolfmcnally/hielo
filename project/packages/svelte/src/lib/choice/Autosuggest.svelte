@@ -172,7 +172,7 @@
     const load = loadOptions;
     if (!load || !open || rest.disabled) return;
     const controller = createChoiceRequests({
-      initialText: value,
+      initialText: untrack(() => value),
       limit: 50,
       deduplicateValues: true,
       createAbortHandle: () => new AbortController(),
@@ -191,6 +191,18 @@
       pages = undefined;
       loaded = undefined;
     };
+  });
+
+  $effect(() => {
+    const query = value;
+    const controller = pages;
+    if (controller === undefined) return;
+    untrack(() => {
+      if (controller.state.text !== query) {
+        active = undefined;
+        controller.setQuery(query);
+      }
+    });
   });
 
   $effect.pre(() => {
@@ -241,6 +253,7 @@
     return suppliedPositions.has(value) ? undefined : { value, label: enteredTextLabel(value) };
   });
   const listed = $derived(entered ? [entered, ...shown] : shown);
+  const flatListed = $derived(entered ? [entered, ...suggestions] : suggestions);
   const enteredOffset = $derived(entered === undefined ? 0 : 1);
   const activeIndex = $derived.by(() => {
     if (active === undefined) return -1;
@@ -403,6 +416,7 @@
       bind:this={listbox}
       id={listId}
       entries={listed}
+      flat={flatListed}
       virtualization={windowing}
       tabindex={scrollTabindex}
       style={windowing && `min-block-size: min(6rem, ${windowing.height})`}

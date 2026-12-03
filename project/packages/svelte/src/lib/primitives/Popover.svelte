@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { firstFocusable } from '../a11y/focus.js';
+  import { activeElementOf, firstFocusable } from '../a11y/focus.js';
   import { anchorOverlay, type OverlaySide } from '../overlay/position.js';
   import '../overlay/surface.css';
   import Button from './Button.svelte';
@@ -82,13 +82,13 @@
   function ontoggle(event: ToggleEvent) {
     if (event.newState === 'open') {
       open = true;
-      if (panel && !panel.contains(document.activeElement)) {
+      if (panel && !panel.contains(activeElementOf(panel))) {
         (firstFocusable(panel) ?? panel).focus();
       }
       return;
     }
     if (open) {
-      const inside = panel?.contains(document.activeElement) ?? false;
+      const inside = panel?.contains(activeElementOf(panel)) ?? false;
       open = false;
       if (inside) {
         triggerElement?.focus();

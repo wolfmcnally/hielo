@@ -89,6 +89,16 @@ if (typeof document !== 'undefined') {
   trackKeyboardInput(document);
 }
 
+/** The active element in `node`'s shadow root or owner document (safe for iframes and Shadow DOM). */
+export function activeElementOf(node: Node | null | undefined): Element | null {
+  const root = node?.getRootNode();
+  return (
+    (root instanceof ShadowRoot ? root.activeElement : null) ??
+    node?.ownerDocument?.activeElement ??
+    null
+  );
+}
+
 /**
  * Focuses an element Hielo moves focus to, such as the next tree item or grid cell, showing
  * the focus ring when a key press led to the move, in every engine.

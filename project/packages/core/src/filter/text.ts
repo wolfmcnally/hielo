@@ -18,6 +18,9 @@ export function searchTokens(text: string): string[] {
  * No tokens matches everything.
  */
 export function matchesTokens(tokens: readonly string[], searchable: readonly string[]): boolean {
+  if (tokens.length === 0) {
+    return true;
+  }
   const haystack = searchable.map(normalizeText);
   return tokens.every((token) => haystack.some((value) => value.includes(token)));
 }

@@ -4,14 +4,15 @@
   "type": "module",
   "packageManager": "pnpm@12.23.0",
   "scripts": {
-    "typecheck": "\"$npm_execpath\" -r --workspace-concurrency=1 typecheck",
+    "typecheck": "\"$npm_execpath\" -r --workspace-concurrency=1 typecheck && node docs/examples/build.mjs --typecheck",
     "lint": "eslint .",
     "format": "prettier --check .",
     "build": "\"$npm_execpath\" -r build",
     "release:pack": "node scripts/release.mjs",
     "release:docs": "node scripts/release.mjs --docs",
-    "check-deps": "node scripts/check-agua-pins.mjs && node docs/examples/locale/materialize.mjs --check && node scripts/check-production-deps.mjs && node scripts/check-module-graph.mjs && node scripts/check-playground-imports.mjs",
+    "check-deps": "node scripts/check-agua-pins.mjs && node docs/examples/locale/materialize.mjs --check && node scripts/check-production-deps.mjs && node scripts/check-module-graph.mjs && node scripts/check-playground-imports.mjs && node scripts/component-graph.mjs --check",
     "test": "node scripts/run-tests.mjs",
+    "test:release": "playwright test -c apps/playground/playwright.release.config.ts",
     "probe": "node scripts/probe-toolchain.mjs",
     "dev": "\"$npm_execpath\" --filter @hielo/playground dev"
   },

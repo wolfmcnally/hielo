@@ -146,6 +146,20 @@ describe('read-only group action revalidation', () => {
       });
     }
     expect(provider).not.toHaveBeenCalled();
+    await expect(
+      revalidateGroupAction(
+        source,
+        {
+          ...input,
+          confirmation: {
+            ...confirmation,
+            preview: { ...preview, ids: ['A', 'B'] },
+          },
+        },
+        signal,
+      ),
+    ).resolves.toEqual({ status: 'not-confirmed' });
+    expect(provider).not.toHaveBeenCalled();
     await expect(revalidateGroupAction({}, input, signal)).resolves.toEqual({
       status: 'unavailable',
     });

@@ -1,4 +1,12 @@
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -192,4 +200,19 @@ describe('the public API report', () => {
     expect(report).not.toBe(baseline);
     expect(report).toContain('loadFailedAnnouncement: number;');
   }, 0);
+
+  it('emits layout.css, keeps its import in the composites and exports it', () => {
+    const svelteRoot = join(scratch, 'stage', 'svelte');
+    expect(existsSync(join(svelteRoot, 'dist/layout/layout.css'))).toBe(true);
+    for (const composite of ['table/ResourceTable.svelte', 'tree/TreeBody.svelte']) {
+      expect(readFileSync(join(svelteRoot, 'dist', composite), 'utf8'), composite).toContain(
+        "import '../layout/layout.css';",
+      );
+    }
+    const manifest = JSON.parse(readFileSync(join(svelteRoot, 'package.json'), 'utf8'));
+    expect(manifest.exports['./layout.css']).toEqual({
+      types: './dist/layout/layout.css.d.ts',
+      default: './dist/layout/layout.css',
+    });
+  });
 });

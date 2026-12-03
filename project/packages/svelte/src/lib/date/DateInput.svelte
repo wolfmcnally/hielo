@@ -5,7 +5,7 @@
 <script lang="ts">
   import { useHieloLocale } from '../locale/context.svelte.js';
   import ParsedInput from './ParsedInput.svelte';
-  import { GREGORIAN_UTC, narrowFullWidthAscii, parseDate, parseMonth } from './date.js';
+  import { formatDateInputDisplay, getLocalizedDateFormatter, parseDateInput } from './date.js';
 
   let {
     value = $bindable(''),
@@ -37,85 +37,19 @@
 
   const locale = useHieloLocale();
   const month = $derived(granularity === 'month');
-  const parseIso = $derived(month ? parseMonth : parseDate);
   const editFormat = $derived(format === 'long-localized' ? inputFormat : format);
   const hint = $derived(
     month ? locale.messages.dates.monthFormat : locale.messages.dates.dateFormat,
   );
   const localized = $derived(
-    format === 'long-localized' ? localizedDate(locale.locale, month) : undefined,
+    format === 'long-localized' ? getLocalizedDateFormatter(locale.locale, month) : undefined,
   );
 
-  function localizedDate(language: string, monthOnly: boolean) {
-    const formatter = new Intl.DateTimeFormat(language, {
-      ...GREGORIAN_UTC,
-      year: 'numeric',
-      month: 'long',
-      day: monthOnly ? undefined : 'numeric',
-    });
-    const numbers = new Intl.NumberFormat(language, {
-      numberingSystem: formatter.resolvedOptions().numberingSystem,
-      useGrouping: false,
-    });
-    const digits = Array.from({ length: 10 }, (_, digit) => numbers.format(digit));
+  const parse = (text: string): string | null =>
+    parseDateInput(text, { monthOnly: month, editFormat, localized });
 
-    function normalize(text: string) {
-      let normalized = text.replace(/\p{Bidi_Control}/gu, '').replace(/\s+/gu, ' ');
-      for (const [digit, localizedDigit] of digits.entries()) {
-        normalized = normalized.replaceAll(localizedDigit, String(digit));
-      }
-      return normalized.toLocaleLowerCase(language);
-    }
-
-    // Use the formatter's date order, literals, digits and month names as the input grammar.
-    const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const sample = (monthIndex: number) =>
-      formatter.formatToParts(new Date(Date.UTC(2006, monthIndex, 23)));
-    const months = Array.from({ length: 12 }, (_, index) =>
-      normalize(sample(index).find(({ type }) => type === 'month')!.value),
-    );
-    const monthNumbers = new Map(months.map((name, index) => [name, String(index + 1)]));
-    const monthPattern = months.map(escape).join('|');
-    const pattern = sample(0)
-      .map(({ type, value: part }) => {
-        if (type === 'year') return '(?<year>[0-9]{1,4})';
-        if (type === 'month') return `(?<month>${monthPattern})`;
-        if (type === 'day') return '(?<day>[0-9]{1,2})';
-        return escape(normalize(part));
-      })
-      .join('');
-    const grammar = new RegExp(`^${pattern}$`, 'u');
-
-    return {
-      format: (iso: string) =>
-        formatter.format(new Date(`${monthOnly ? `${iso}-01` : iso}T00:00:00Z`)),
-      parse: (text: string) => {
-        const parts = grammar.exec(normalize(text).trim())?.groups;
-        if (!parts?.year || !parts.month) return null;
-        const monthNumber = monthNumbers.get(parts.month);
-        if (monthNumber === undefined) return null;
-        const yearMonth = `${parts.year.padStart(4, '0')}-${monthNumber}`;
-        return monthOnly ? parseMonth(yearMonth) : parseDate(`${yearMonth}-${parts.day}`);
-      },
-    };
-  }
-
-  function parse(text: string): string | null {
-    const normalized = text.replace(/[０-９－／]/gu, narrowFullWidthAscii);
-    const iso = parseIso(normalized);
-    if (iso !== null) return iso;
-    if (editFormat === 'slashed' && !normalized.includes('-')) {
-      const slashed = parseIso(normalized.replaceAll('/', '-'));
-      if (slashed !== null) return slashed;
-    }
-    return localized?.parse(normalized) ?? null;
-  }
-
-  function display(text: string, editing: boolean): string {
-    if (parseIso(text) !== text) return text;
-    if (localized && !editing) return localized.format(text);
-    return editFormat === 'slashed' ? text.replaceAll('-', '/') : text;
-  }
+  const display = (text: string, editing: boolean): string =>
+    formatDateInputDisplay(text, editing, { monthOnly: month, editFormat, localized });
 </script>
 
 <ParsedInput

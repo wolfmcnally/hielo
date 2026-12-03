@@ -28,11 +28,14 @@ const FILE = fileURLToPath(new URL('./perf-budgets.json', import.meta.url));
 const budgets = JSON.parse(readFileSync(FILE, 'utf8')) as Budgets;
 const SAMPLES = 5;
 const MARGIN = 2.5;
-// The serial run's flags apply to the Chromium project only; other engines print their timings.
+// The serial run's flags apply to the Chromium project only; normal runs execute one pass to
+// prove every deterministic DOM-window bound without 5x unasserted benchmark loops.
 const gateAsked = process.env['HIELO_PERF_GATE'] === '1';
 const recordAsked = process.env['HIELO_PERF_RECORD'] === '1';
+const printAsked = process.env['HIELO_PERF_PRINT'] === '1';
 let gate = false;
 let record = false;
+let sampleCount = 1;
 
 // Every timing this suite measures: gating and recording need all of them.
 const METRICS = [
@@ -53,6 +56,7 @@ test.beforeAll(async ({ browser, browserName }, info) => {
   profile = `${cpus()[0]?.model ?? 'unknown cpu'} | ${process.platform} ${release()} | ${browserName} ${browser.version()}`;
   gate = gateAsked && info.project.name === 'chromium';
   record = recordAsked && info.project.name === 'chromium';
+  sampleCount = gate || record || printAsked ? SAMPLES : 1;
   if ((gate || record) && info.config.workers !== 1) {
     throw new Error('timing gates and recording need the serial run: pass --workers=1');
   }
@@ -225,7 +229,7 @@ test('the 100,000-row table renders a bounded window and stays within its timing
 }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const initial: number[] = [];
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     initial.push(await bootTime(page, '/#/scale/flat/table'));
   }
   judge('initialRenderFlat100k', initial);
@@ -243,7 +247,7 @@ test('the 100,000-row table renders a bounded window and stays within its timing
   const header = page.locator('tbody tr[data-row-key] th').first();
   const toEnd: number[] = [];
   const down: number[] = [];
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     await header.click();
     toEnd.push(
       await timed(page, () => page.keyboard.press('Control+End'), {
@@ -266,7 +270,7 @@ test('the 100,000-row table renders a bounded window and stays within its timing
 
   const sort: number[] = [];
   const nameHeader = page.locator('thead th').filter({ hasText: 'Name' });
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     const before = (await firstRowKey(page)) ?? '';
     const direction =
       (await nameHeader.getAttribute('aria-sort')) === 'ascending' ? 'descending' : 'ascending';
@@ -282,7 +286,7 @@ test('the 100,000-row table renders a bounded window and stays within its timing
 
   const filter: number[] = [];
   const search = page.getByRole('searchbox', { name: 'Search Objects' });
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     await search.fill('');
     await expect(page.locator('tbody tr[data-row-key]').nth(1)).toBeVisible();
     // An exact object number, past the zero-padded first thousand: one match.
@@ -302,7 +306,7 @@ test('the deep tree expands within its limit, renders a bounded window, and stay
   await openScale(page, { fixture: 'deep', view: 'tree' });
   const expand: number[] = [];
   const result = page.getByTestId('expand-result');
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     // Collapse all clears the last result, so only this step's result can stop the clock.
     await page.getByRole('button', { name: 'Collapse all' }).click();
     await expect(page.getByRole('treeitem')).toHaveCount(1);
@@ -341,7 +345,7 @@ test('the wide tree, opened and at its end, renders a bounded window', async ({ 
 test('the remote tree shows its first page within its timing', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   const first: number[] = [];
-  for (let sample = 0; sample < SAMPLES; sample += 1) {
+  for (let sample = 0; sample < sampleCount; sample += 1) {
     await page.goto('/');
     await page.goto('/#/scale/remote/tree');
     // From navigation start to the first page's items painted, latency included.

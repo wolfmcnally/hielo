@@ -19,7 +19,11 @@ export function copyIds(ids: Iterable<ResourceId>): ReadonlySet<ResourceId> {
 export function indexRecords<T>(
   records: readonly ResourceRecord<T>[],
 ): ReadonlyMap<ResourceId, ResourceRecord<T>> {
-  return new Map(records.map((record) => [record.id, record]));
+  const byId = new Map<ResourceId, ResourceRecord<T>>();
+  for (const record of records) {
+    byId.set(record.id, record);
+  }
+  return byId;
 }
 
 export function withId(ids: ReadonlySet<ResourceId>, id: ResourceId): ReadonlySet<ResourceId> {

@@ -1,6 +1,9 @@
 node_modules/
 dist/
 pnpm-lock.yaml
-docs/
+docs/src/
+docs/book/
+docs/mdbook-admonish.css
+docs/examples/locale/*.json
 .changeset/*.md
 .svelte-kit/

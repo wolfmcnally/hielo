@@ -642,4 +642,19 @@ describe('deeper comparison groups', () => {
       removeComparisonGroup(result.filter, projectGroupedComparisons(result.filter), [0, 0]),
     ).toEqual({ status: 'would-empty-group' });
   });
+
+  it('projects deeply nested comparison groups without overflowing the call stack', () => {
+    let deep: FilterExpression = compare('leaf');
+    for (let depth = 0; depth < 2_000; depth += 1) {
+      deep = { kind: depth % 2 === 0 ? 'and' : 'or', operands: [deep] };
+    }
+    const projection = projectGroupedComparisons(deep);
+    expect(projection?.join).toBe('or');
+    expect(projection?.entries).toHaveLength(1);
+    let unsupported: FilterExpression = { kind: 'text', text: 'unsupported' };
+    for (let depth = 0; depth < 5_000; depth += 1) {
+      unsupported = { kind: 'and', operands: [unsupported] };
+    }
+    expect(projectGroupedComparisons(unsupported)).toBeUndefined();
+  });
 });

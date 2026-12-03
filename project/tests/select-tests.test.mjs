@@ -129,9 +129,8 @@ describe('scoped selection', () => {
       .split('\n')
       .find((p) => p.endsWith('.md'));
     const release = await modified(changeset);
-    expect(release.members).toEqual(
-      expect.arrayContaining([`e2e ${E2E}release.spec.mjs`, 'vitest tests/release.test.mjs']),
-    );
+    expect(release.members).toContain('vitest tests/release.test.mjs');
+    expect(release.members).not.toContain(`e2e ${E2E}release.spec.mjs`);
   });
 });
 
@@ -227,9 +226,55 @@ const TREE_BODY = 'packages/svelte/src/lib/tree/TreeBody.svelte';
 const CUSTOM = 'apps/playground/src/table/CustomObjects.svelte';
 
 describe('inputs and routes', () => {
-  it('a release chapter runs the release witness that compares it (a missed scanner input)', async () => {
-    const result = await modified('docs/src/architecture/release_notes.md');
-    expect(result.members).toContain(`e2e ${E2E}release.spec.mjs`);
+  it('a release chapter runs the release witness only under the release browser profile', async () => {
+    const devResult = await modified('docs/src/architecture/release_notes.md');
+    expect(devResult.members).not.toContain(`e2e ${E2E}release.spec.mjs`);
+    const previous = process.env.HIELO_BROWSER_PROFILE;
+    process.env.HIELO_BROWSER_PROFILE = 'release';
+    try {
+      const releaseFound = {
+        ...context.found,
+        e2e: [
+          ...new Set([...context.found.e2e, `${E2E}release.spec.mjs`, `${E2E}touch.spec.ts`]),
+        ].sort(),
+        cases: context.found.cases.flatMap((c) =>
+          ['chromium', 'firefox', 'webkit'].map((project) => ({ ...c, project })),
+        ),
+      };
+      const releaseResult = await modified('docs/src/architecture/release_notes.md', undefined, {
+        found: releaseFound,
+      });
+      expect(releaseResult.members).toContain(`e2e ${E2E}release.spec.mjs`);
+    } finally {
+      if (previous === undefined) delete process.env.HIELO_BROWSER_PROFILE;
+      else process.env.HIELO_BROWSER_PROFILE = previous;
+    }
+  });
+
+  it('every test.skip() site in browser specs is declared in test-map.json skips', () => {
+    const map = loadMap();
+    const skippedFiles = new Set(map.skips.map((entry) => entry.file));
+    const discovered = new Map();
+    for (const testCase of context.found.cases) {
+      if (!discovered.has(testCase.file)) discovered.set(testCase.file, new Set());
+      discovered.get(testCase.file).add(testCase.title);
+    }
+    for (const entry of map.skips) {
+      expect(
+        discovered.get(entry.file)?.has(entry.title),
+        `Declared skip not discovered: ${entry.file} -> ${entry.title}`,
+      ).toBe(true);
+    }
+    const specFiles = [...context.found.e2e, ...new Set(context.found.manual.map((t) => t.file))];
+    for (const file of specFiles) {
+      const source = context.m.read(file);
+      if (/\btest\.skip\(/.test(source)) {
+        expect(
+          skippedFiles.has(file),
+          `${file} calls test.skip() without a test-map.json skips entry`,
+        ).toBe(true);
+      }
+    }
   });
 
   it('a component edge change runs the live component graph test (a missed scanner input)', async () => {

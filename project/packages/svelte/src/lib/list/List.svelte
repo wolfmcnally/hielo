@@ -10,7 +10,7 @@
   import type { Snippet } from 'svelte';
   import type { HTMLAttributes, HTMLOlAttributes } from 'svelte/elements';
 
-  import type { SpaceSize } from './classes.js';
+  import type { SpaceSize } from '../layout/classes.js';
 
   type ListBase = Omit<HTMLAttributes<HTMLUListElement>, 'children' | 'class' | 'role'> &
     Pick<HTMLOlAttributes, 'start' | 'reversed' | 'type'> & {
@@ -70,7 +70,7 @@
 </script>
 
 <script lang="ts" generics="T">
-  import './layout.css';
+  import '../layout/layout.css';
 
   import { tick } from 'svelte';
 
@@ -80,7 +80,7 @@
   import Button from '../primitives/Button.svelte';
   import Icon from '../primitives/Icon.svelte';
   import LiveRegion from '../primitives/LiveRegion.svelte';
-  import { join } from './classes.js';
+  import { join } from '../layout/classes.js';
 
   let {
     ordered = false,

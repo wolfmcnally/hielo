@@ -37,7 +37,12 @@ export default defineConfig({
   // serial Chromium run on a recorded profile; elsewhere they print. The release witness, which
   // packs and runs the release tarballs, runs once, in Chromium.
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: /touch\.spec\.ts$/ },
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore:
+        profile.name === 'release' ? /touch\.spec\.ts$/ : [/(touch|release)\.spec\.(ts|mjs)$/],
+    },
     {
       name: 'firefox',
       use: { ...devices['Desktop Firefox'] },

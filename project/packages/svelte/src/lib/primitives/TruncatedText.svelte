@@ -9,7 +9,7 @@
   import type { Snippet } from 'svelte';
 
   import { resolveAuthoredText } from '../locale/authored-text.js';
-  import { useHieloLocale } from '../locale/context.svelte.js';
+  import { useLocaleTag } from '../locale/tag.svelte.js';
   import Tooltip from './Tooltip.svelte';
 
   let {
@@ -27,7 +27,7 @@
     { text: StringOrIString; children?: undefined } | { text?: undefined; children: Snippet }
   ) = $props();
 
-  const locale = useHieloLocale();
+  const locale = useLocaleTag();
   const resolvedText = $derived(resolveAuthoredText(text, locale.locale));
   const hasTooltipText = $derived(tooltipText !== undefined);
 
@@ -35,7 +35,8 @@
   let truncated = $state(false);
 
   // Measured whenever the element resizes, and when its content changes, which need not resize it
-  // (a caller's class may fix its width).
+  // (a caller's class may fix its width). Plain `text` tracks reactive changes directly without
+  // attaching a subtree MutationObserver.
   $effect(() => {
     const target = element;
     if (!target) {
@@ -47,6 +48,11 @@
     measure();
     const resizes = new ResizeObserver(measure);
     resizes.observe(target);
+    if (!inlineContent) {
+      return () => {
+        resizes.disconnect();
+      };
+    }
     // Its tab stop and description follow the measurement. Ignore their mutations so a caller's
     // styles keyed to them cannot make the measurement alternate.
     const changes = new MutationObserver((records) => {
@@ -70,6 +76,15 @@
       resizes.disconnect();
       changes.disconnect();
     };
+  });
+
+  $effect(() => {
+    if (inlineContent || !element) {
+      return;
+    }
+    void resolvedText;
+    void className;
+    truncated = element.scrollWidth > element.clientWidth;
   });
 </script>
 

@@ -17,7 +17,6 @@
     clampDate,
     dateUnavailableReason,
     firstDayOfWeek,
-    formatDate,
     inDomain,
     monthWeeks,
     GREGORIAN_UTC,
@@ -102,6 +101,15 @@
   const monthFormat = $derived(
     new Intl.DateTimeFormat(locale.locale, { month: 'long', year: 'numeric', ...GREGORIAN_UTC }),
   );
+  const fullDateFormat = $derived(
+    new Intl.DateTimeFormat(locale.locale, { dateStyle: 'full', ...GREGORIAN_UTC }),
+  );
+  const weekdayShortFormat = $derived(
+    new Intl.DateTimeFormat(locale.locale, { weekday: 'short', ...GREGORIAN_UTC }),
+  );
+  const weekdayLongFormat = $derived(
+    new Intl.DateTimeFormat(locale.locale, { weekday: 'long', ...GREGORIAN_UTC }),
+  );
   const panels = $derived(
     (twoMonths ? [firstMonth, addMonths(firstMonth, 1)] : [firstMonth]).map((month) => ({
       month,
@@ -109,12 +117,15 @@
       weeks: monthWeeks(month, firstDay),
     })),
   );
+  // 2024-01-01 is ISO weekday 1 (Monday), so adding (firstDay - 1 + offset) yields the 7
+  // consecutive weekdays starting at `firstDay` without depending on the displayed month.
   const weekdays = $derived(
-    panels[0]!.weeks[0]!.map((date) => {
-      const at = new Date(`${date}T00:00:00Z`);
-      const name = (weekday: 'short' | 'long') =>
-        new Intl.DateTimeFormat(locale.locale, { weekday, ...GREGORIAN_UTC }).format(at);
-      return { short: name('short'), long: name('long') };
+    Array.from({ length: 7 }, (_, offset) => {
+      const at = new Date(Date.UTC(2024, 0, firstDay + offset));
+      return {
+        short: weekdayShortFormat.format(at),
+        long: weekdayLongFormat.format(at),
+      };
     }),
   );
 
@@ -288,7 +299,7 @@
                     <td
                       data-date={date}
                       tabindex={date === focusDate ? 0 : -1}
-                      aria-label={formatDate(locale.locale, date, 'full')}
+                      aria-label={fullDateFormat.format(new Date(`${date}T00:00:00Z`))}
                       aria-selected={unavailable
                         ? undefined
                         : isEnd(date) || within(date)

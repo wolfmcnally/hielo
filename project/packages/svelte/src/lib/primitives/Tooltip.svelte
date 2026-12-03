@@ -18,7 +18,7 @@
 <script lang="ts">
   import type { StringOrIString } from '@wolfmcnally/istring';
   import { resolveAuthoredText } from '../locale/authored-text.js';
-  import { useHieloLocale } from '../locale/context.svelte.js';
+  import { useLocaleTag } from '../locale/tag.svelte.js';
   import type { OverlaySide } from '../overlay/position.js';
   import { createTooltip } from '../overlay/tooltip.svelte.js';
   import '../overlay/surface.css';
@@ -49,7 +49,7 @@
     { text: StringOrIString; content?: undefined } | { text?: undefined; content: Snippet }
   ) = $props();
 
-  const locale = useHieloLocale();
+  const locale = useLocaleTag();
   const resolvedText = $derived(resolveAuthoredText(text, locale.locale));
 
   const id = $props.id();

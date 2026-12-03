@@ -41,12 +41,7 @@ export async function executeGroupAction(
   if (initiallyBlocked !== undefined) {
     return { status: 'not-dispatched', reason: initiallyBlocked };
   }
-  let request;
-  try {
-    request = groupActionRequest(input);
-  } catch {
-    return { status: 'not-dispatched', reason: 'not-confirmed' };
-  }
+  const request = groupActionRequest(input);
   if (request === undefined) {
     return { status: 'not-dispatched', reason: 'not-confirmed' };
   }

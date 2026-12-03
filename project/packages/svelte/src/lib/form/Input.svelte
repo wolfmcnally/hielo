@@ -52,7 +52,35 @@
   let input = $state<HTMLInputElement>();
 
   // Clear has reported the empty text as committed, and the user has not edited since.
-  let cleared = false;
+  let clearGuard: AbortController | undefined;
+
+  function disarmClearGuard() {
+    clearGuard?.abort();
+    clearGuard = undefined;
+  }
+
+  // After a programmatic clear, Chromium and Firefox fire a trailing trusted change of '' when the
+  // user leaves the input; WebKit does not. Clear has already reported that change, so the trailing
+  // one is stopped before any listener sees it. Armed lazily only when `clear()` runs; disarmed by
+  // the first trusted input or change on this input or on unmount.
+  function armClearGuard(element: HTMLInputElement) {
+    disarmClearGuard();
+    const view = element.ownerDocument.defaultView;
+    if (!view) return;
+    const controller = new AbortController();
+    clearGuard = controller;
+    const settle = (event: Event) => {
+      if (event.target !== element || !event.isTrusted) return;
+      if (event.type === 'change' && element.value === '') {
+        event.stopImmediatePropagation();
+      }
+      disarmClearGuard();
+    };
+    view.addEventListener('input', settle, { capture: true, signal: controller.signal });
+    view.addEventListener('change', settle, { capture: true, signal: controller.signal });
+  }
+
+  $effect(() => () => disarmClearGuard());
 
   function bindNumber(element: HTMLInputElement) {
     // Svelte's native number binding converts edits to numbers. Read the native string instead.
@@ -90,31 +118,9 @@
     input.value = '';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     input.dispatchEvent(new Event('change', { bubbles: true }));
-    cleared = true;
+    armClearGuard(input);
     input.focus();
   }
-
-  // After a programmatic clear, Chromium and Firefox fire a trailing trusted change of '' when the
-  // user leaves the input; WebKit does not. Clear has already reported that change, so the trailing
-  // one is stopped before any listener sees it. Armed only by a clear; disarmed by the first trusted
-  // input or change on this input; removed with the input. Other elements' events pass untouched.
-  $effect(() => {
-    const element = input;
-    if (element === undefined || !clearText) return;
-    const settle = (event: Event) => {
-      if (event.target !== element || !event.isTrusted) return;
-      if (event.type === 'change' && cleared && element.value === '') {
-        event.stopImmediatePropagation();
-      }
-      cleared = false;
-    };
-    window.addEventListener('input', settle, true);
-    window.addEventListener('change', settle, true);
-    return () => {
-      window.removeEventListener('input', settle, true);
-      window.removeEventListener('change', settle, true);
-    };
-  });
 </script>
 
 {#snippet control()}

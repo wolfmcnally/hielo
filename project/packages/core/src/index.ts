@@ -16,8 +16,8 @@ export type {
 export { matchesTokens, normalizeText, searchTokens } from './filter/text.js';
 export { validateHierarchy } from './model/hierarchy.js';
 export type { HierarchyViolation } from './model/hierarchy.js';
-export { validateMove, validatePlacement } from './model/move.js';
-export type { MoveRefusal, Placement } from './model/move.js';
+export { createMoveIndex, validateMove, validatePlacement } from './model/move.js';
+export type { MoveIndex, MoveRefusal, Placement } from './model/move.js';
 export type { CollectionQuery, PageKind, PageRequest, SortRule } from './model/query.js';
 export type { ResourceId, ResourceRecord } from './model/resource.js';
 export type {

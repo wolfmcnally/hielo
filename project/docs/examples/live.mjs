@@ -93,7 +93,10 @@ export function start(examples) {
     let copyStatus;
     const copyChrome = () => {
       const { tag } = selection.current;
-      const name = demoLabel(tag, 'manual.example').replace('{component}', panel.dataset.hieloExample);
+      const name = demoLabel(tag, 'manual.example').replace(
+        '{component}',
+        panel.dataset.hieloExample,
+      );
       panel.setAttribute('aria-label', name);
       panel.lang = tag;
       sourceHeader.lang = tag;

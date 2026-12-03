@@ -1,17 +1,19 @@
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { build } from 'vite';
 
-import { inventory, markers } from '../../scripts/component-graph.mjs';
+import { chapters, inventory, markers } from '../../scripts/component-inventory.mjs';
 import { catalog, variantLabels } from './catalog.mjs';
 import localeData from './locale/generated.json' with { type: 'json' };
 import { sharedVariantLabels } from './shared-variant-labels.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const workspace = resolve(here, '../..');
-const output = resolve(process.argv[2]);
+const typecheckOnly = process.argv.includes('--typecheck');
+const output = typecheckOnly ? undefined : resolve(process.argv[2]);
 const source = join(workspace, 'docs/src');
 const cache = join(workspace, 'node_modules/.cache');
 const html = (text) =>
@@ -28,11 +30,7 @@ const html = (text) =>
   );
 
 const targets = markers(
-  new Map(
-    readdirSync(source, { recursive: true })
-      .filter((file) => file.endsWith('.md'))
-      .map((file) => [file.split(sep).join('/'), readFileSync(join(source, file), 'utf8')]),
-  ),
+  new Map(chapters(workspace).map((file) => [file, readFileSync(join(source, file), 'utf8')])),
 );
 
 const publicNames = [...inventory(workspace, []).components.values()]
@@ -47,7 +45,7 @@ if (Object.keys(catalog).sort().join(',') !== publicNames.join(',')) {
   );
 }
 
-const assets = join(output, 'examples');
+const usedLocaleKeys = new Set();
 function requireDemoLabel(key) {
   const entries = Object.hasOwn(localeData.labels, key) ? localeData.labels[key] : undefined;
   for (const { tag } of localeData.choices) {
@@ -55,12 +53,17 @@ function requireDemoLabel(key) {
       throw new Error(`Missing handbook demo label ${tag} for ${key}`);
     }
   }
+  usedLocaleKeys.add(key);
   return key;
 }
 
 for (const key of [
-  'host.language', 'manual.example', 'manual.variants',
-  'manual.copy', 'manual.copied', 'manual.copyUnavailable',
+  'host.language',
+  'manual.example',
+  'manual.variants',
+  'manual.copy',
+  'manual.copied',
+  'manual.copyUnavailable',
 ]) {
   requireDemoLabel(key);
 }
@@ -69,15 +72,18 @@ mkdirSync(cache, { recursive: true });
 const temporary = mkdtempSync(join(cache, 'docs-examples-'));
 try {
   const imports = [];
+  const sourceDecls = [];
   const entries = [];
-  const unusedLabels = new Set([...Object.keys(variantLabels), ...Object.keys(sharedVariantLabels)]);
+  const uniqueSources = new Map();
+  const unusedLabels = new Set([
+    ...Object.keys(variantLabels),
+    ...Object.keys(sharedVariantLabels),
+  ]);
   for (const [name, { variants }] of Object.entries(catalog)) {
     const items = [];
     const configurable = Object.keys(variants).length > 1;
-    for (const [label, source] of Object.entries(variants)) {
+    for (const [label, exampleSource] of Object.entries(variants)) {
       const id = `${name}.${label}`;
-      const component = `Example${imports.length}`;
-      const file = `${component}.svelte`;
       const manual = variantLabels[id];
       const shared = sharedVariantLabels[id];
       if (manual && shared) throw new Error(`Duplicate manual label ownership: ${id}`);
@@ -85,10 +91,20 @@ try {
       const variantLabel = configurable ? requireDemoLabel(`manual.${id}.variant`) : undefined;
       for (const key of Object.values(labels ?? {})) requireDemoLabel(key);
       unusedLabels.delete(id);
-      writeFileSync(join(temporary, file), source);
-      imports.push(`import ${component} from './${file}';`);
+      let existing = uniqueSources.get(exampleSource);
+      if (existing === undefined) {
+        const index = uniqueSources.size;
+        const component = `Example${index}`;
+        const sourceVar = `source${index}`;
+        const file = `${component}.svelte`;
+        writeFileSync(join(temporary, file), exampleSource);
+        imports.push(`import ${component} from './${file}';`);
+        sourceDecls.push(`const ${sourceVar} = ${JSON.stringify(exampleSource)};`);
+        existing = { component, sourceVar };
+        uniqueSources.set(exampleSource, existing);
+      }
       items.push(
-        `{ id: ${JSON.stringify(id)}, variantLabel: ${JSON.stringify(variantLabel)}, component: ${component}, source: ${JSON.stringify(source)}, labels: ${JSON.stringify(labels)} }`,
+        `{ id: ${JSON.stringify(id)}, variantLabel: ${JSON.stringify(variantLabel)}, component: ${existing.component}, source: ${existing.sourceVar}, labels: ${JSON.stringify(labels)} }`,
       );
     }
     entries.push(`${name}: [${items.join(', ')}]`);
@@ -96,35 +112,102 @@ try {
   if (unusedLabels.size) {
     throw new Error(`Unknown manual variants with labels: ${[...unusedLabels].join(', ')}`);
   }
-  const entry = join(temporary, 'entry.js');
-  writeFileSync(
-    entry,
-    [
-      "import '@wolfmcnally/hielo/theme.css';",
-      `import { start } from ${JSON.stringify(join(here, 'live.mjs'))};`,
-      ...imports,
-      `start({ ${entries.join(', ')} });`,
-    ].join('\n'),
-  );
-  await build({
-    configFile: join(workspace, 'apps/playground/vite.config.ts'),
-    root: workspace,
-    define: { 'process.env.NODE_ENV': JSON.stringify('production') },
-    build: {
-      outDir: assets,
-      emptyOutDir: true,
-      lib: {
-        entry,
-        name: 'HieloManual',
-        formats: ['iife'],
-        fileName: () => 'live.js',
-        cssFileName: 'live',
+
+  if (typecheckOnly) {
+    const baseConfig = relative(temporary, join(workspace, 'tsconfig.base.json'))
+      .split(sep)
+      .join('/');
+    const localeDir = relative(temporary, join(here, 'locale')).split(sep).join('/');
+    const cssTypes = relative(temporary, join(workspace, 'packages/svelte/src/css.d.ts'))
+      .split(sep)
+      .join('/');
+    writeFileSync(
+      join(temporary, 'tsconfig.json'),
+      JSON.stringify(
+        {
+          extends: baseConfig,
+          compilerOptions: {
+            noEmit: true,
+            resolveJsonModule: true,
+            types: ['svelte'],
+          },
+          include: ['./*.svelte', `${localeDir}/*.ts`, `${localeDir}/*.svelte`, cssTypes],
+        },
+        null,
+        2,
+      ),
+    );
+    const svelteCheck = join(workspace, 'node_modules/.bin/svelte-check');
+    execFileSync(
+      svelteCheck,
+      ['--tsconfig', join(temporary, 'tsconfig.json'), '--fail-on-warnings'],
+      {
+        cwd: workspace,
+        stdio: 'inherit',
       },
-    },
-  });
+    );
+  } else {
+    const prunedLabels = {};
+    for (const key of [...usedLocaleKeys].sort()) {
+      prunedLabels[key] = localeData.labels[key];
+    }
+    const prunedLocalePath = join(temporary, 'manual-generated.json');
+    writeFileSync(
+      prunedLocalePath,
+      JSON.stringify({ choices: localeData.choices, labels: prunedLabels }),
+    );
+    const assets = join(output, 'examples');
+    const entry = join(temporary, 'entry.js');
+    writeFileSync(
+      entry,
+      [
+        "import '@wolfmcnally/hielo/theme.css';",
+        `import { start } from ${JSON.stringify(join(here, 'live.mjs'))};`,
+        ...imports,
+        ...sourceDecls,
+        `start({ ${entries.join(', ')} });`,
+      ].join('\n'),
+    );
+    await build({
+      configFile: join(workspace, 'apps/playground/vite.config.ts'),
+      root: workspace,
+      define: { 'process.env.NODE_ENV': JSON.stringify('production') },
+      plugins: [
+        {
+          name: 'hielo-manual-locale',
+          resolveId(id, importer) {
+            if (
+              id === './generated.json' &&
+              importer?.endsWith('/docs/examples/locale/locale.ts')
+            ) {
+              return prunedLocalePath;
+            }
+            return null;
+          },
+        },
+      ],
+      build: {
+        outDir: assets,
+        emptyOutDir: true,
+        lib: {
+          entry,
+          name: 'HieloManual',
+          formats: ['iife'],
+          fileName: () => 'live.js',
+          cssFileName: 'live',
+        },
+      },
+    });
+  }
 } finally {
   rmSync(temporary, { recursive: true, force: true });
 }
+
+if (typecheckOnly) {
+  process.exit(0);
+}
+
+const assets = join(output, 'examples');
 
 // Keep component and demo CSS within the preview. The document remains the focus root for
 // dialogs, menus, and other components that inspect document.activeElement.

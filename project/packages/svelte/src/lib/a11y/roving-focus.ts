@@ -3,6 +3,8 @@
 import { createTypeahead, nextRovingIndex } from '@wolfmcnally/hielo-core';
 import type { Attachment } from 'svelte/attachments';
 
+import { activeElementOf } from './focus.js';
+
 type ItemKey = HTMLElement | string | number;
 
 export type ArrowTarget = (
@@ -170,14 +172,7 @@ export function createRovingFocus(options: RovingFocusOptions): RovingFocus {
     }
   };
 
-  const activeElement = () => {
-    const root = container?.getRootNode();
-    return (
-      (root instanceof ShadowRoot ? root.activeElement : null) ??
-      container?.ownerDocument.activeElement ??
-      null
-    );
-  };
+  const activeElement = () => activeElementOf(container);
   const clearFocus = () => {
     focusedItem = undefined;
   };

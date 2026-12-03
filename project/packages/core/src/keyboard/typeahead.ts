@@ -12,6 +12,17 @@ export interface Typeahead {
     index: number,
     isDisabled?: (index: number) => boolean,
   ): number | undefined;
+  /**
+   * Like `match`, reading labels lazily by index so large virtualized collections do not
+   * materialize every label on each keystroke.
+   */
+  matchAt(
+    char: string,
+    count: number,
+    labelAt: (index: number) => string,
+    index: number,
+    isDisabled?: (index: number) => boolean,
+  ): number | undefined;
 }
 
 export interface TypeaheadOptions {
@@ -24,28 +35,37 @@ export interface TypeaheadOptions {
 export function createTypeahead({ timeoutMs = 500, now }: TypeaheadOptions): Typeahead {
   let prefix = '';
   let last = -Infinity;
+  function matchAt(
+    char: string,
+    count: number,
+    labelAt: (index: number) => string,
+    index: number,
+    isDisabled?: (index: number) => boolean,
+  ): number | undefined {
+    const time = now();
+    const typed = char.toLocaleLowerCase();
+    prefix = time - last > timeoutMs ? typed : prefix + typed;
+    last = time;
+    // Repeating one character cycles through the items that start with it.
+    const repeated = prefix.length > 1 && [...prefix].every((c) => c === typed);
+    const needle = repeated ? typed : prefix;
+    // A growing prefix may still match the current item; a new or repeated one moves on.
+    const offset = needle.length > 1 ? 0 : 1;
+    for (let step = 0; step < count; step += 1) {
+      const i = ((((index < 0 ? 0 : index + offset) + step) % count) + count) % count;
+      if (isDisabled?.(i)) {
+        continue;
+      }
+      if (labelAt(i).trim().toLocaleLowerCase().startsWith(needle)) {
+        return i;
+      }
+    }
+    return undefined;
+  }
   return {
     match(char, labels, index, isDisabled) {
-      const time = now();
-      const typed = char.toLocaleLowerCase();
-      prefix = time - last > timeoutMs ? typed : prefix + typed;
-      last = time;
-      // Repeating one character cycles through the items that start with it.
-      const repeated = prefix.length > 1 && [...prefix].every((c) => c === typed);
-      const needle = repeated ? typed : prefix;
-      // A growing prefix may still match the current item; a new or repeated one moves on.
-      const offset = needle.length > 1 ? 0 : 1;
-      const count = labels.length;
-      for (let step = 0; step < count; step += 1) {
-        const i = ((((index < 0 ? 0 : index + offset) + step) % count) + count) % count;
-        if (isDisabled?.(i)) {
-          continue;
-        }
-        if (labels[i]!.trim().toLocaleLowerCase().startsWith(needle)) {
-          return i;
-        }
-      }
-      return undefined;
+      return matchAt(char, labels.length, (i) => labels[i]!, index, isDisabled);
     },
+    matchAt,
   };
 }

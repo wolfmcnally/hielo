@@ -7,6 +7,7 @@
   import { tick } from 'svelte';
 
   import { createAnnouncer } from '../a11y/announcer.svelte.js';
+  import { activeElementOf } from '../a11y/focus.js';
   import Button from '../primitives/Button.svelte';
   import Icon from '../primitives/Icon.svelte';
   import LiveRegion from '../primitives/LiveRegion.svelte';
@@ -87,8 +88,10 @@
         await tick();
         if (mounted) {
           // Leave focus alone when the user or consumer has moved it.
-          const active = document.activeElement;
-          if (active === trigger || active === null || active === document.body) {
+          const owner = trigger ?? field;
+          const active = activeElementOf(owner);
+          const body = owner?.ownerDocument.body ?? document.body;
+          if (active === trigger || active === null || active === body) {
             field?.focus();
             field?.select();
           }

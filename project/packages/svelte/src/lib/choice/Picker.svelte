@@ -150,7 +150,15 @@
   const keys = createOptionKeys({ typeahead: () => prefixes });
   const activeIndex = $derived(active === undefined ? -1 : (positions.get(active) ?? -1));
   const activeId = $derived(open && activeIndex >= 0 ? optionId(listId, activeIndex) : undefined);
-  const isChosen = (value: string) => chosen.some((option) => option.value === value);
+  const chosenValues = $derived.by(() => {
+    // eslint-disable-next-line svelte/prefer-svelte-reactivity -- snapshot set rebuilt from chosen
+    const set = new Set<string>();
+    for (const option of chosen) {
+      set.add(option.value);
+    }
+    return set;
+  });
+  const isChosen = (value: string) => chosenValues.has(value);
 
   function show(edge: 'first' | 'last' | 'chosen' = 'chosen') {
     if (unavailable) {
@@ -446,6 +454,7 @@
         bind:this={listbox}
         id={listId}
         entries={shown}
+        {flat}
         {optionContent}
         {optionLabel}
         {optionMatch}

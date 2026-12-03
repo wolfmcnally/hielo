@@ -3,6 +3,7 @@
 // Move… (through `MoveDialog`), Move up and Move down, and their announcements. Every path
 // resolves its resources by the same source rule and checks the same rules (`rearrange.ts`),
 // with the current records, when it is offered and again when it is committed.
+import { createMoveIndex } from '@wolfmcnally/hielo-core';
 import type { Placement, ResourceId, ResourceRecord } from '@wolfmcnally/hielo-core';
 
 import { createDrag } from '../drag/drag.svelte.js';
@@ -10,10 +11,12 @@ import type { DropTarget, Zone } from '../drag/drag.svelte.js';
 import type { Formatters } from '../locale/format.js';
 import type { HieloMessages } from '../locale/messages.js';
 import type { MenuItem } from '../primitives/menu.js';
-import type { ResourceCollection } from '../state/collection.svelte.js';
+import type { CollectionRow, ResourceCollection } from '../state/collection.svelte.js';
 import type { DisplayEntry } from './display.js';
-import { moveRefusal, placementRefusal, sourceIds } from './rearrange.js';
+import { destinationIds, moveRefusal, placementRefusal, sourceIds } from './rearrange.js';
 import type { Rearrange } from './rearrange.js';
+
+const EMPTY_DESTINATIONS: ReadonlySet<ResourceId> = new Set();
 
 export interface RearrangerOptions<T> {
   readonly rearrange: () => Rearrange<T> | undefined;
@@ -62,22 +65,49 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
     return record === undefined ? id : options.label(record);
   };
   const parentOf = (id: ResourceId) => collection.record(id)?.parentId ?? null;
-  const displayRows = () =>
-    options
-      .entries()
-      .filter((entry) => entry.kind === 'resource')
-      .map((entry) => ({ id: entry.row.record.id, depth: entry.row.depth }));
+  // Indexed once per `entries` revision so per-row menu construction and drag checks avoid O(N) scans.
+  const displayIndex = $derived.by(() => {
+    const rows: { readonly id: ResourceId; readonly depth: number }[] = [];
+    /* eslint-disable svelte/prefer-svelte-reactivity -- immutable snapshot indexes rebuilt per entries revision */
+    const rowById = new Map<ResourceId, CollectionRow<T>>();
+    const siblingsByParent = new Map<ResourceId | null, ResourceId[]>();
+    const incompleteParents = new Set<ResourceId>();
+    /* eslint-enable svelte/prefer-svelte-reactivity */
+    for (const entry of options.entries()) {
+      if (entry.kind === 'resource') {
+        const id = entry.row.record.id;
+        rows.push({ id, depth: entry.row.depth });
+        rowById.set(id, entry.row);
+        const parent = entry.row.record.parentId ?? null;
+        let list = siblingsByParent.get(parent);
+        if (list === undefined) {
+          list = [];
+          siblingsByParent.set(parent, list);
+        }
+        list.push(id);
+      } else if (entry.kind !== 'empty') {
+        incompleteParents.add(entry.parent.record.id);
+      }
+    }
+    return { rows, rowById, siblingsByParent, incompleteParents };
+  });
+  const moveIndex = $derived(createMoveIndex(records()));
+  const destinations = $derived.by(() => {
+    const current = rules();
+    return current === undefined
+      ? EMPTY_DESTINATIONS
+      : destinationIds(records(), current.isDestination);
+  });
   // The displayed children of `parent`, in display order.
-  const siblings = (parent: ResourceId | null) =>
-    displayRows()
-      .map((row) => row.id)
-      .filter((id) => parentOf(id) === parent);
+  const siblings = (parent: ResourceId | null): readonly ResourceId[] =>
+    displayIndex.siblingsByParent.get(parent) ?? [];
   const describeIds = (ids: readonly ResourceId[]) =>
     ids.length === 1
       ? nameOf(ids[0]!)
       : t().items({ count: ids.length, countText: options.format().number(ids.length) });
   // The one source rule for every path: the acted-on item's selection, or the item alone.
-  const sourcesOf = (id: ResourceId) => sourceIds(id, collection.selection.selected, displayRows());
+  const sourcesOf = (id: ResourceId) =>
+    sourceIds(id, collection.selection.selected, displayIndex.rows);
   // `check` replaces the view's own rule for a path that validates its sources differently.
   const unavailableAmong = (ids: readonly ResourceId[], check = options.unavailable) => {
     for (const id of ids) {
@@ -100,16 +130,11 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
         (collection.pageIndex ?? 1) === 1
       );
     }
-    const row = collection.rows.find((candidate) => candidate.record.id === parent);
+    const row = displayIndex.rowById.get(parent);
     if (row === undefined || row.stale || !row.expanded) {
       return false;
     }
-    return !options
-      .entries()
-      .some(
-        (entry) =>
-          entry.kind !== 'resource' && entry.kind !== 'empty' && entry.parent.record.id === parent,
-      );
+    return !displayIndex.incompleteParents.has(parent);
   }
 
   // Reorder is offered for one source resource at a time, where its siblings are all loaded
@@ -152,12 +177,19 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
       return blocked;
     }
     if (target.zone === 'inside') {
-      return moveRefusal(records(), ids, target.key, current, t());
+      return moveRefusal(records(), ids, target.key, current, t(), destinations, moveIndex);
     }
     const id = ids[0]!;
     return (
       reorderRefusal(ids) ??
-      placementRefusal(records(), id, placementFor(id, target), siblings(parentOf(id)), t())
+      placementRefusal(
+        records(),
+        id,
+        placementFor(id, target),
+        siblings(parentOf(id)),
+        t(),
+        moveIndex,
+      )
     );
   }
 
@@ -221,7 +253,8 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
       return undefined;
     }
     const refused =
-      unavailableAmong(ids, check) ?? moveRefusal(records(), ids, target, current, t());
+      unavailableAmong(ids, check) ??
+      moveRefusal(records(), ids, target, current, t(), destinations, moveIndex);
     if (refused !== undefined) {
       options.announce(
         t().cantMoveInto({ what: describeIds(ids), target: nameOf(target), reason: refused }),
@@ -245,7 +278,7 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
     const refused =
       options.unavailable(id) ??
       reorderRefusal([id]) ??
-      placementRefusal(records(), id, placement, siblings(placement.parent), t());
+      placementRefusal(records(), id, placement, siblings(placement.parent), t(), moveIndex);
     if (reorder === undefined || refused !== undefined) {
       options.announce(
         t().cantMove({ what: nameOf(id), reason: refused ?? t().unavailable }),
@@ -335,8 +368,14 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
       : { parent, before: order[at + 2] ?? null };
   }
   // Why Move up or Move down is refused for these sources.
-  function stepRefusal(ids: readonly ResourceId[], step: -1 | 1): string | undefined {
-    const refused = unavailableAmong(ids) ?? reorderRefusal(ids);
+  function stepRefusal(
+    ids: readonly ResourceId[],
+    step: -1 | 1,
+    precheckedUnavailable?: string | undefined,
+    hasPrechecked = false,
+  ): string | undefined {
+    const refused =
+      (hasPrechecked ? precheckedUnavailable : unavailableAmong(ids)) ?? reorderRefusal(ids);
     if (refused !== undefined) {
       return refused;
     }
@@ -370,7 +409,7 @@ export function createRearranger<T>(options: RearrangerOptions<T>) {
           [UP, t().moveUp, -1],
           [DOWN, t().moveDown, 1],
         ] as const) {
-          const refused = id === undefined ? t().chooseItem : stepRefusal(ids, step);
+          const refused = id === undefined ? t().chooseItem : stepRefusal(ids, step, blocked, true);
           items.push({
             id: menuId,
             text,
