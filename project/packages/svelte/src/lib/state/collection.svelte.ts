@@ -9,13 +9,9 @@ import {
   deselect as deselectIn,
   deselectIds,
   EMPTY_SELECTION,
-  executeGroupAction,
-  filterEquals,
-  FIRST_CURSOR_PAGE,
   nextCursorPage,
   planExpansion,
   previousCursorPage,
-  previewGroupSelection,
   projectCollection,
   projectLoaded,
   queriesEqual,
@@ -35,7 +31,6 @@ import type {
   CollectionQuery,
   CoordinatorState,
   CursorPages,
-  ExpansionNode,
   FilterAccess,
   GroupedCoordinatorState,
   GroupActionExecutionResult,
@@ -55,6 +50,16 @@ import type {
 } from '@wolfmcnally/hielo-core';
 import { untrack } from 'svelte';
 
+import { createRemoteGroupSelection } from './group-selection.svelte.js';
+import {
+  advanceOffsetFrontier,
+  buildExpansionNodes,
+  cursorStart,
+  NO_FRONTIER,
+  reconcileCursorHistory,
+  sameListing,
+  type TrackedFrontier,
+} from './pagination.js';
 import {
   copyIds,
   indexRecords,
@@ -191,18 +196,6 @@ export interface ExpandAllResult {
 export interface PageFrontier {
   readonly confirmed: number;
   readonly exhausted: boolean;
-}
-
-const NO_FRONTIER: PageFrontier = { confirmed: 0, exhausted: false };
-
-/** The same offset listing: equal scope, page kind and page size, whatever the page index. */
-function sameListing(a: CollectionQuery, b: CollectionQuery): boolean {
-  return (
-    a.page?.kind === 'offset' &&
-    b.page?.kind === 'offset' &&
-    a.page.size === b.page.size &&
-    scopesEqual(a, b)
-  );
 }
 
 export interface ResourceCollection<T> {
@@ -367,12 +360,6 @@ function errorOf(query: CollectionQuery, capabilities: SourceCapabilities): unkn
   }
 }
 
-function cursorStart(query: CollectionQuery): CursorPages {
-  return query.page?.kind === 'cursor'
-    ? { cursors: [query.page.cursor], index: 0 }
-    : FIRST_CURSOR_PAGE;
-}
-
 /**
  * A Svelte 5 controller over local records or a remote source (ADR-007). Query, selection and
  * expansion are each owned by the controller or controlled by the consumer; a controlled value
@@ -412,37 +399,17 @@ export function createResourceCollection<T>(
   let blocked = false;
   let connections = 0;
 
-  // A controlled owner can decline a filter retirement proposal. Never revive that intent.
-  const retiredGroups = new WeakSet<RemoteGroupSelection>();
-  const acceptedGroup = $derived.by(() => {
-    const intent = group.get();
-    return groupEnabled &&
-      queryError === undefined &&
-      intent !== undefined &&
-      !retiredGroups.has(intent) &&
-      sameGroupScope(intent.scope, effective)
-      ? intent
-      : undefined;
+  const remoteGroup = createRemoteGroupSelection({
+    holder: group,
+    source,
+    enabled: groupEnabled,
+    executionEnabled: groupExecutionEnabled,
+    effective: () => effective,
+    queryError: () => queryError,
+    isConnected: () => connections > 0,
+    createAbortHandle,
+    onChange: options.onGroupSelectionChange,
   });
-  let previewIntent = $state.raw<RemoteGroupSelection | undefined>(undefined);
-  let remotePreview = $state.raw<RemoteGroupPreview | undefined>(undefined);
-  let groupSnapshot: string | undefined;
-  let previewRequest: AbortHandle | undefined;
-  let previewProof = $state.raw<{
-    readonly intent: RemoteGroupSelection;
-    readonly request: GroupSelectionPreviewRequest;
-    readonly preview: Extract<GroupSelectionPreview, { status: 'available' }>;
-  }>();
-  let action = $state.raw<RemoteGroupAction | undefined>(undefined);
-  let actionIntent: RemoteGroupSelection | undefined;
-  let actionHandle: AbortHandle | undefined;
-  const canRequestGroupAction = $derived(
-    groupExecutionEnabled &&
-      previewProof !== undefined &&
-      previewProof.intent === acceptedGroup &&
-      (action === undefined ||
-        (action.status === 'result' && action.result.status !== 'outcome-unknown')),
-  );
 
   const initial = untrack(() => effective);
   const useGrouping = 'grouped' in options && options.grouped === true;
@@ -494,7 +461,7 @@ export function createResourceCollection<T>(
   let snapshot = $state.raw<CoordinatorState<T> | undefined>(coordinator?.state);
   const controller = groupedCoordinator ?? coordinator;
   // The open-ended offset frontier of the accepted listing, and the root revision it last read.
-  let frontier = $state.raw<(PageFrontier & { readonly listing: CollectionQuery }) | undefined>();
+  let frontier = $state.raw<TrackedFrontier | undefined>();
   let frontierRevision = controller?.state.revision ?? 0;
 
   const projection = $derived(
@@ -705,201 +672,8 @@ export function createResourceCollection<T>(
   }
 
   // The cursor history that holds once `next` is applied after `previous`.
-  function reconciled(previous: CollectionQuery | undefined, next: CollectionQuery): CursorPages {
-    const page = next.page;
-    if (page?.kind !== 'cursor') {
-      return FIRST_CURSOR_PAGE;
-    }
-    if (pending !== undefined && queriesEqual(pending.query, next)) {
-      return pending.pages;
-    }
-    if (
-      previous === undefined ||
-      !scopesEqual(previous, next) ||
-      previous.page?.kind !== 'cursor' ||
-      previous.page.size !== page.size
-    ) {
-      return cursorStart(next);
-    }
-    const known = history.cursors.indexOf(page.cursor);
-    return known >= 0 ? { cursors: history.cursors, index: known } : cursorStart(next);
-  }
-
-  function sameGroupScope(a: RemoteGroupSelection['scope'], b: CollectionQuery): boolean {
-    return (a.text ?? '') === (b.text ?? '') && filterEquals(a.filter, b.filter);
-  }
-
-  function retireAction(): void {
-    const handle = actionHandle;
-    actionHandle = undefined;
-    actionIntent = undefined;
-    if (action?.status === 'confirmation') {
-      action = undefined;
-    } else if (action?.status === 'pending') {
-      action = {
-        status: 'result',
-        actionKey: action.actionKey,
-        groupKey: action.groupKey,
-        result: { status: 'outcome-unknown', reason: 'retired' },
-      };
-    }
-    handle?.abort();
-  }
-
-  function retirePreview(): void {
-    const request = previewRequest;
-    previewRequest = undefined;
-    remotePreview = undefined;
-    previewProof = undefined;
-    retireAction();
-    request?.abort();
-  }
-
-  function syncGroup(intent: RemoteGroupSelection | undefined): void {
-    if (intent === previewIntent) {
-      return;
-    }
-    if (
-      intent === undefined ||
-      previewIntent === undefined ||
-      intent.groupKey !== previewIntent.groupKey ||
-      !sameGroupScope(intent.scope, previewIntent.scope)
-    ) {
-      groupSnapshot = undefined;
-    }
-    previewIntent = intent;
-    retirePreview();
-  }
-
-  function proposeGroup(intent: RemoteGroupSelection | undefined): void {
-    group.set(intent);
-    syncGroup(acceptedGroup);
-    notify(options.onGroupSelectionChange, intent);
-    syncGroup(acceptedGroup);
-  }
-
-  function publishGroupClear(intent: RemoteGroupSelection, scope: CollectionQuery): void {
-    const current = group.get();
-    if ((current === undefined || current === intent) && sameGroupScope(scope, effective)) {
-      notify(options.onGroupSelectionChange, undefined);
-      syncGroup(acceptedGroup);
-    }
-  }
-
-  async function previewSelectedGroup(limit: number): Promise<void> {
-    const intent = acceptedGroup;
-    if (
-      source === undefined ||
-      intent === undefined ||
-      connections === 0 ||
-      actionHandle !== undefined
-    ) {
-      return;
-    }
-    syncGroup(intent);
-    retirePreview();
-    const request = createAbortHandle();
-    previewRequest = request;
-    remotePreview = { status: 'pending' };
-
-    const asked: GroupSelectionPreviewRequest = {
-      groupKey: intent.groupKey,
-      scope: cloneQuery(intent.scope),
-      excludedIds: [...intent.excludedIds],
-      limit,
-      ...(groupSnapshot === undefined ? {} : { snapshot: groupSnapshot }),
-    };
-    try {
-      const result = await previewGroupSelection(source, asked, request.signal);
-      if (previewRequest === request && intent === acceptedGroup) {
-        if (result.status === 'available') {
-          groupSnapshot = result.snapshot;
-          if (result.exhaustive && result.ids.length > 0) {
-            previewProof = { intent, request: asked, preview: { ...result, ids: [...result.ids] } };
-          }
-        }
-        remotePreview = result;
-      }
-    } catch (error) {
-      if (previewRequest === request && intent === acceptedGroup) {
-        remotePreview = { status: 'error', error };
-      }
-    } finally {
-      if (previewRequest === request) {
-        previewRequest = undefined;
-      }
-    }
-  }
-
-  function requestGroupAction(actionKey: string): void {
-    untrack(() => {
-      const proof = previewProof;
-      if (
-        !canRequestGroupAction ||
-        connections === 0 ||
-        actionKey.trim() === '' ||
-        proof === undefined
-      ) {
-        return;
-      }
-      actionIntent = proof.intent;
-      action = {
-        status: 'confirmation',
-        actionKey,
-        groupKey: proof.intent.groupKey,
-        ids: [...proof.preview.ids],
-      };
-    });
-  }
-
-  function cancelGroupAction(): void {
-    untrack(() => {
-      if (action?.status === 'confirmation') {
-        retireAction();
-      }
-    });
-  }
-
-  async function confirmGroupAction(): Promise<void> {
-    await untrack(async () => {
-      const plan = action;
-      const proof = previewProof;
-      if (
-        source === undefined ||
-        plan?.status !== 'confirmation' ||
-        proof === undefined ||
-        actionIntent !== proof.intent ||
-        proof.intent !== acceptedGroup ||
-        connections === 0
-      ) {
-        return;
-      }
-      const handle = createAbortHandle();
-      actionHandle = handle;
-      action = { ...plan, status: 'pending' };
-      const result = await executeGroupAction(
-        source,
-        {
-          actionKey: plan.actionKey,
-          accepted: { ...proof.intent, snapshot: proof.preview.snapshot },
-          confirmation: {
-            actionKey: plan.actionKey,
-            request: proof.request,
-            preview: proof.preview,
-          },
-          isCurrent: () => actionHandle === handle && proof.intent === acceptedGroup,
-        },
-        handle.signal,
-      );
-      if (actionHandle === handle) {
-        actionHandle = undefined;
-        actionIntent = undefined;
-        previewProof = undefined;
-        remotePreview = undefined;
-        action = { status: 'result', actionKey: plan.actionKey, groupKey: plan.groupKey, result };
-      }
-    });
-  }
+  const reconciled = (previous: CollectionQuery | undefined, next: CollectionQuery): CursorPages =>
+    reconcileCursorHistory(history, pending, previous, next);
 
   // An invalid controlled query cancels visible work and does not apply retention.
   function apply(next: CollectionQuery): void {
@@ -907,22 +681,10 @@ export function createResourceCollection<T>(
       blocked = true;
       controller?.suspend();
       groupedSnapshot = groupedCoordinator?.state;
-      retirePreview();
+      remoteGroup.retirePreview();
       return;
     }
-    const intent = group.get();
-    const retireGroup =
-      groupEnabled &&
-      intent !== undefined &&
-      !retiredGroups.has(intent) &&
-      !sameGroupScope(intent.scope, next);
-    if (retireGroup) {
-      if (group.controlled) {
-        retiredGroups.add(intent);
-      }
-      group.set(undefined);
-    }
-    syncGroup(acceptedGroup);
+    const retiredIntent = remoteGroup.retireForQuery(next);
     const previous = applied;
     if (previous === undefined || !queriesEqual(previous, next)) {
       const current = selected.get();
@@ -951,8 +713,8 @@ export function createResourceCollection<T>(
         groupedSnapshot = groupedCoordinator?.state;
       }
     }
-    if (retireGroup) {
-      publishGroupClear(intent, next);
+    if (retiredIntent !== undefined) {
+      remoteGroup.publishClear(retiredIntent, next);
     }
   }
   untrack(() => apply(initial));
@@ -1114,25 +876,7 @@ export function createResourceCollection<T>(
       frontier = undefined;
       return;
     }
-    const at = page.index;
-    let { confirmed, exhausted } =
-      frontier !== undefined && sameListing(frontier.listing, query) ? frontier : NO_FRONTIER;
-    if (itemCount >= page.size) {
-      // A full page beyond a known end reopens it.
-      exhausted &&= at <= confirmed;
-      confirmed = Math.max(confirmed, at);
-    } else if (itemCount > 0 || at === 1) {
-      // A short page, or an empty first page, is the exact last page.
-      confirmed = at;
-      exhausted = true;
-    } else if (at === confirmed + 1) {
-      exhausted = true;
-    } else if (at <= confirmed) {
-      // The listing shrank: keep the pages still supported, without inventing an end.
-      confirmed = at - 1;
-      exhausted = false;
-    }
-    frontier = { listing: query, confirmed, exhausted };
+    frontier = advanceOffsetFrontier(frontier, query, itemCount);
   }
 
   const pageFrontier = $derived.by((): PageFrontier | undefined => {
@@ -1224,53 +968,6 @@ export function createResourceCollection<T>(
     });
   }
 
-  // The tree as the expansion planner sees it: every local record with its children, or
-  // every remote record the controller holds with its children's load state.
-  function expansionNodes(): ExpansionNode[] {
-    if (local !== undefined) {
-      const children: Record<ResourceId, ResourceId[] | undefined> = Object.create(null);
-      for (const record of local.records()) {
-        if (record.parentId !== undefined) {
-          (children[record.parentId] ??= []).push(record.id);
-        }
-      }
-      return local.records().map((record) => {
-        const own = children[record.id];
-        return { id: record.id, children: own, needsLoad: false, expandable: own !== undefined };
-      });
-    }
-    const state = snapshot;
-    if (state === undefined || source?.loadChildren === undefined) {
-      return [];
-    }
-    return loadedRecords().map((record) => {
-      const target = state.children.get(record.id);
-      // A listing starts when there is none yet, or the last one is out of date and not
-      // already running; one in flight shows its loading row without starting another.
-      const needsLoad =
-        target === undefined ||
-        target.status === 'idle' ||
-        (target.stale === true && target.status !== 'loading');
-      // The state row the display shows under the open node (hierarchy/display.ts): loading,
-      // failed, a further page, or empty.
-      const stateRows =
-        needsLoad ||
-        target.status === 'loading' ||
-        target.status === 'error' ||
-        target.nextCursor !== undefined ||
-        target.items.length === 0
-          ? 1
-          : 0;
-      return {
-        id: record.id,
-        children: target?.items.map((item) => item.id),
-        needsLoad: needsLoad && record.hasChildren !== false,
-        expandable: record.hasChildren !== false,
-        stateRows,
-      };
-    });
-  }
-
   const REFUSED: ExpandAllResult = {
     added: 0,
     rows: 0,
@@ -1288,12 +985,16 @@ export function createResourceCollection<T>(
         return REFUSED;
       }
       const roots = rows.filter((row) => row.depth === 0 && !row.stale).map((row) => row.record.id);
-      const plan = planExpansion(expansionNodes(), expandedIds, {
-        roots,
-        scope,
-        maxRows: limits?.maxRows ?? 2000,
-        maxLoads: limits?.maxLoads ?? 10,
-      });
+      const plan = planExpansion(
+        buildExpansionNodes(local, snapshot, source, loadedRecords),
+        expandedIds,
+        {
+          roots,
+          scope,
+          maxRows: limits?.maxRows ?? 2000,
+          maxLoads: limits?.maxLoads ?? 10,
+        },
+      );
       if (plan.added > 0) {
         setExpanded(plan.expanded);
       }
@@ -1338,9 +1039,9 @@ export function createResourceCollection<T>(
           untrack(() => apply(next));
         });
         $effect(() => {
-          const intent = acceptedGroup;
+          void remoteGroup.selection;
           if (queryError === undefined) {
-            untrack(() => syncGroup(intent));
+            untrack(() => remoteGroup.sync());
           }
         });
         if (coordinator !== undefined) {
@@ -1397,7 +1098,7 @@ export function createResourceCollection<T>(
           unsubscribe?.();
           unsubscribe = undefined;
           controller?.suspend();
-          retirePreview();
+          remoteGroup.retirePreview();
           snapshot = coordinator?.state;
           groupedSnapshot = groupedCoordinator?.state;
         }
@@ -1485,24 +1186,21 @@ export function createResourceCollection<T>(
     },
     canPreviewGroupSelection: groupEnabled,
     get groupSelection() {
-      return acceptedGroup;
+      return remoteGroup.selection;
     },
     get groupPreview() {
-      return acceptedGroup === previewIntent ? remotePreview : undefined;
+      return remoteGroup.preview;
     },
     canExecuteGroupAction: groupExecutionEnabled,
     get canRequestGroupAction() {
-      return canRequestGroupAction;
+      return remoteGroup.canRequestAction;
     },
     get groupAction() {
-      if (action?.status === 'confirmation' && actionIntent !== acceptedGroup) {
-        return undefined;
-      }
-      return action;
+      return remoteGroup.action;
     },
-    requestGroupAction,
-    cancelGroupAction,
-    confirmGroupAction,
+    requestGroupAction: remoteGroup.requestGroupAction,
+    cancelGroupAction: remoteGroup.cancelGroupAction,
+    confirmGroupAction: remoteGroup.confirmGroupAction,
     get pageGroups() {
       return pageGroups;
     },
@@ -1590,51 +1288,18 @@ export function createResourceCollection<T>(
     clearSelection() {
       untrack(() => {
         if (policy.mode !== 'none') {
-          const intent = acceptedGroup;
-          const scope = effective;
-          if (intent !== undefined) {
-            group.set(undefined);
-            syncGroup(acceptedGroup);
-          }
+          const { intent, scope } = remoteGroup.clearOnSelectionReset();
           setSelection(EMPTY_SELECTION);
           if (intent !== undefined) {
-            publishGroupClear(intent, scope);
+            remoteGroup.publishClear(intent, scope);
           }
         }
       });
     },
-    selectWholeGroup(groupKey) {
-      untrack(() => {
-        if (!groupEnabled || queryError !== undefined || acceptedGroup?.groupKey === groupKey) {
-          return;
-        }
-        const { text, filter } = effective;
-        proposeGroup({
-          groupKey,
-          scope: {
-            ...(text === undefined ? {} : { text }),
-            ...(filter === undefined ? {} : { filter }),
-          },
-          excludedIds: [],
-        });
-      });
-    },
-    excludeGroupMember(id) {
-      untrack(() => {
-        const intent = acceptedGroup;
-        if (intent !== undefined && !intent.excludedIds.includes(id)) {
-          proposeGroup({ ...intent, excludedIds: [...intent.excludedIds, id] });
-        }
-      });
-    },
-    clearGroupSelection() {
-      untrack(() => {
-        if (acceptedGroup !== undefined) {
-          proposeGroup(undefined);
-        }
-      });
-    },
-    previewSelectedGroup,
+    selectWholeGroup: remoteGroup.selectWholeGroup,
+    excludeGroupMember: remoteGroup.excludeGroupMember,
+    clearGroupSelection: remoteGroup.clearGroupSelection,
+    previewSelectedGroup: remoteGroup.previewSelectedGroup,
     expand,
     collapse,
     expandAll: (limits) => expandStep('all', limits),
