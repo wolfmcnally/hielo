@@ -3,6 +3,8 @@
 set -eu
 root=$(cd "$(dirname "$0")/.." && pwd)
 mkdir -p "$root/.tools"
-corepack enable --install-directory "$root/.tools" pnpm
+if [ ! -x "$root/.tools/pnpm" ]; then
+  corepack enable --install-directory "$root/.tools" pnpm
+fi
 cd "$root/project"
 PATH="$root/.tools:$PATH" exec pnpm "$@"

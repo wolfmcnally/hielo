@@ -8,10 +8,12 @@
 // their `exports`, which is what a consumer's compiler sees.
 import {
   cpSync,
-  realpathSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -24,13 +26,45 @@ import ts from 'typescript';
 
 const PROJECT = fileURLToPath(new URL('..', import.meta.url));
 const toPosix = (path) => path.split(sep).join('/');
-// Third-party packages the declarations import, linked from the workspace install.
-const EXTERNAL = {
-  svelte: join(PROJECT, 'node_modules/svelte'),
-  '@wolfmcnally/color': join(PROJECT, 'packages/svelte/node_modules/@wolfmcnally/color'),
-  '@wolfmcnally/istring': join(PROJECT, 'packages/svelte/node_modules/@wolfmcnally/istring'),
-  '@tanstack/virtual-core': join(PROJECT, 'packages/svelte/node_modules/@tanstack/virtual-core'),
-};
+
+/**
+ * Third-party packages declared by workspace publishable packages, resolved from their workspace
+ * node_modules so the consumer-layout compiler resolves the same types without a hardcoded list.
+ */
+function discoverExternals() {
+  const packagesDir = join(PROJECT, 'packages');
+  const workspaceNames = new Set();
+  const packageDirs = readdirSync(packagesDir, { withFileTypes: true })
+    .filter(
+      (entry) => entry.isDirectory() && existsSync(join(packagesDir, entry.name, 'package.json')),
+    )
+    .map((entry) => join(packagesDir, entry.name));
+  const manifests = packageDirs.map((dir) => ({
+    dir,
+    manifest: JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')),
+  }));
+  for (const { manifest } of manifests) {
+    workspaceNames.add(manifest.name);
+  }
+  const externals = {};
+  for (const { dir, manifest } of manifests) {
+    for (const field of ['dependencies', 'peerDependencies', 'optionalDependencies']) {
+      for (const name of Object.keys(manifest[field] ?? {})) {
+        if (workspaceNames.has(name) || name in externals) continue;
+        const candidate = [
+          join(dir, 'node_modules', name),
+          join(PROJECT, 'node_modules', name),
+        ].find((path) => existsSync(join(path, 'package.json')));
+        if (candidate !== undefined) {
+          externals[name] = candidate;
+        }
+      }
+    }
+  }
+  return externals;
+}
+
+const EXTERNAL = discoverExternals();
 const OPTIONS = {
   module: ts.ModuleKind.Node16,
   moduleResolution: ts.ModuleResolutionKind.Node16,

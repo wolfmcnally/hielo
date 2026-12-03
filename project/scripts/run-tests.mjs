@@ -21,6 +21,7 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { isAbsolute, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -28,18 +29,18 @@ import { fileURLToPath } from 'node:url';
 import {
   bin,
   DiscoveryError,
+  fileFilter,
+  filesTitleGrep,
   incomplete,
   IncompleteRun,
-  fileFilter,
   listPlaywright,
   listVitest,
   listVitestCases,
   MANUAL_CONFIG,
   PLAYWRIGHT_CONFIG,
-  RUN_ONCE,
   playwrightCases,
+  RUN_ONCE,
   SUITES,
-  titleGrep,
 } from './test-discovery.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -164,28 +165,50 @@ function manualDirectory() {
   return directory !== undefined && isAbsolute(directory) ? directory : null;
 }
 
-function runWhole() {
+/** Picks an unused loopback port so concurrent test runs do not collide, or undefined if binding is unavailable. */
+function allocateLoopbackPort() {
+  return new Promise((resolve) => {
+    const server = createServer();
+    server.unref();
+    server.once('error', () => resolve(undefined));
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = typeof address === 'object' && address !== null ? address.port : undefined;
+      server.close(() => resolve(port));
+    });
+  });
+}
+
+async function playwrightPortEnv(kind) {
+  if (process.env.RUN_TESTS_BIN_DIR) return {};
+  const key = kind === 'manual' ? 'HIELO_MANUAL_PORT' : 'HIELO_E2E_PORT';
+  if (process.env[key]) return {};
+  const port = await allocateLoopbackPort();
+  return port === undefined ? {} : { [key]: String(port) };
+}
+
+async function runWhole() {
   const results = [];
-  const lane = (command, args) => {
-    const result = run(command, args);
+  const lane = (command, args, env = {}) => {
+    const result = run(command, args, env);
     if (incomplete(result)) exitWith(result);
     results.push(result);
   };
   lane(bin(root, 'vitest'), ['run']);
-  lane(bin(root, 'playwright'), ['test', '-c', PLAYWRIGHT_CONFIG]);
+  lane(bin(root, 'playwright'), ['test', '-c', PLAYWRIGHT_CONFIG], await playwrightPortEnv('e2e'));
   if (manualDirectory() === null) {
     console.error(
       'run-tests: MANUAL LANE NOT RUN: HIELO_MANUAL_DIR does not name the built manual',
     );
     if (MANUAL_REQUIRED) results.push({ status: 1 });
   } else {
-    lane(bin(root, 'playwright'), ['test', '-c', MANUAL_CONFIG]);
+    lane(bin(root, 'playwright'), ['test', '-c', MANUAL_CONFIG], await playwrightPortEnv('manual'));
   }
   exitWith(results.find((result) => result.status !== 0) ?? { status: 0 });
 }
 
 /** One runner over a selection; its JSON report, or null when it wrote none that parses. */
-function runReported(kind, args) {
+async function runReported(kind, args) {
   const directory = mkdtempSync(join(tmpdir(), 'hielo-run-'));
   const output = join(directory, 'report.json');
   try {
@@ -201,6 +224,7 @@ function runReported(kind, args) {
             ...args,
           ])
         : run(bin(root, 'playwright'), ['test', ...args, ...RUN_ONCE, '--reporter=list,json'], {
+            ...(await playwrightPortEnv(kind)),
             PLAYWRIGHT_JSON_OUTPUT_FILE: output,
           });
     // An incomplete child's report is never read: its status is the run's.
@@ -229,7 +253,7 @@ function refuse(details) {
 function preflight(groups) {
   const problems = [];
   const discovered = {
-    vitest: listVitest(root),
+    vitest: groups.vitest.length > 0 ? listVitest(root) : [],
     e2e: groups.e2e.length > 0 ? listPlaywright(root, 'e2e') : [],
     manual: groups.manual.length > 0 ? listPlaywright(root, 'manual') : [],
   };
@@ -271,11 +295,19 @@ function preflight(groups) {
     problems.push(...differences(expected, listed).map((d) => `filter ${d}`));
     lanes.push({ kind: 'e2e', args, expected });
   }
-  for (const [file, tests] of Map.groupBy(groups.manual, (test) => test.file)) {
-    const titles = tests.map((test) => test.title);
-    const filters = [fileFilter(file), '--grep', titleGrep('manual', file, titles)];
+  if (groups.manual.length > 0) {
+    const byFile = new Map();
+    for (const { file, title } of groups.manual) {
+      if (!byFile.has(file)) byFile.set(file, []);
+      byFile.get(file).push(title);
+    }
+    const filters = [
+      ...[...byFile.keys()].map(fileFilter),
+      '--grep',
+      filesTitleGrep('manual', byFile),
+    ];
     const expected = discovered.manual
-      .filter((test) => test.file === file && titles.includes(test.title))
+      .filter((test) => byFile.get(test.file)?.includes(test.title))
       .map(identity);
     const listed = unique('manual', listPlaywright(root, 'manual', filters).map(identity));
     problems.push(...differences(expected, listed).map((d) => `filter ${d}`));
@@ -285,7 +317,7 @@ function preflight(groups) {
   return lanes;
 }
 
-function runSelection(path) {
+async function runSelection(path) {
   let groups;
   try {
     groups = parseManifest(readFileSync(path, 'utf8'));
@@ -315,7 +347,7 @@ function runSelection(path) {
   const results = [];
   const problems = [];
   for (const lane of lanes) {
-    const { result, report } = runReported(lane.kind, lane.args);
+    const { result, report } = await runReported(lane.kind, lane.args);
     results.push(result);
     if (report === null) {
       problems.push(`${lane.kind} wrote no readable report`);
@@ -344,14 +376,14 @@ function selectors(args) {
   return args.filter((arg) => !arg.startsWith('-') && existsSync(join(root, arg)));
 }
 
-function main(args) {
-  if (args.length === 0) runWhole();
+async function main(args) {
+  if (args.length === 0) await runWhole();
   if (args[0] === '--selection') {
     if (args.length !== 2) {
       console.error('run-tests: --selection takes exactly one manifest path');
       process.exit(2);
     }
-    runSelection(args[1]);
+    await runSelection(args[1]);
   }
   const files = selectors(args);
   const browser = files.filter((file) => BROWSER_SUITE.test(file));
@@ -361,12 +393,18 @@ function main(args) {
     );
     process.exit(2);
   } else if (browser.length > 0) {
-    exitWith(run(bin(root, 'playwright'), ['test', '-c', PLAYWRIGHT_CONFIG, ...args]));
+    exitWith(
+      run(
+        bin(root, 'playwright'),
+        ['test', '-c', PLAYWRIGHT_CONFIG, ...args],
+        await playwrightPortEnv('e2e'),
+      ),
+    );
   } else {
     exitWith(run(bin(root, 'vitest'), ['run', ...args]));
   }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
-  main(process.argv.slice(2));
+  await main(process.argv.slice(2));
 }

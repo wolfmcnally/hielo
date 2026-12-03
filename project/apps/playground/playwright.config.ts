@@ -5,9 +5,19 @@ import { browserProfile } from '../../scripts/browser-profile.mjs';
 // Browser tests run against a fresh build of the playground served on its own loopback port.
 // They never connect to, stop or restart a preview server the operator may be running on the
 // playground's usual port; a busy test port fails the run instead of reusing whatever holds it.
-const PORT = 4796;
-const OUT_DIR = 'node_modules/.cache/e2e-build';
-const SSR_DIR = 'node_modules/.cache/e2e-ssr';
+function parsePort(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw === '') return fallback;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`HIELO_E2E_PORT must be an integer port (got ${raw})`);
+  }
+  return port;
+}
+
+const PORT = parsePort(process.env.HIELO_E2E_PORT, 4796);
+const CACHE_TAG = process.env.HIELO_E2E_CACHE ?? String(PORT);
+const OUT_DIR = `node_modules/.cache/e2e-build-${CACHE_TAG}`;
+const SSR_DIR = `node_modules/.cache/e2e-ssr-${CACHE_TAG}`;
 const vite = fileURLToPath(new URL('../../node_modules/.bin/vite', import.meta.url));
 const profile = browserProfile();
 

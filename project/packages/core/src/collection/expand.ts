@@ -61,12 +61,8 @@ export function planExpansion(
   options: ExpansionPlanOptions,
 ): ExpansionPlan {
   const byId = new Map<ResourceId, ExpansionNode>();
-  const parentOf = new Map<ResourceId, ResourceId>();
   for (const node of nodes) {
     byId.set(node.id, node);
-    for (const child of node.children ?? []) {
-      parentOf.set(child, node.id);
-    }
   }
   const result = new Set(expanded);
   // Rows a node shows under it when open that are not its children: a loading row while a
@@ -96,41 +92,44 @@ export function planExpansion(
     return { rows, loads };
   }
 
-  // The displayed nodes, level by level from the roots: each open node's children follow
-  // their level, whether it was open before or this step opened it.
-  const scope = options.scope;
-  let siblings: ReadonlySet<ResourceId> | undefined;
-  if (scope !== 'all') {
-    // Only an item displayed on the current page has siblings to open.
-    const displayed = new Set<ResourceId>();
-    const walk = [...options.roots];
-    while (walk.length > 0) {
-      const id = walk.pop()!;
-      displayed.add(id);
-      if (result.has(id)) {
-        walk.push(...(byId.get(id)?.children ?? []));
-      }
-    }
-    if (!displayed.has(scope.siblingsOf)) {
-      return { expanded: result, added: 0, rows: 0, loads: 0, stopped: undefined };
-    }
-    const parent = parentOf.get(scope.siblingsOf);
-    siblings = new Set(parent === undefined ? options.roots : (byId.get(parent)?.children ?? []));
-  }
-
   let rows = 0;
   let loads = 0;
   let added = 0;
   let stopped: ExpansionPlan['stopped'];
-  const queue = [...options.roots];
-  for (let at = 0; at < queue.length; at += 1) {
-    const id = queue[at]!;
-    const node = byId.get(id);
-    if (node === undefined) {
-      continue;
+
+  const scope = options.scope;
+  if (scope !== 'all') {
+    // Only an item displayed on the current page has siblings to open; find its sibling list
+    // in display order and expand only that level without a second full-tree walk.
+    let targetSiblings: readonly ResourceId[] | undefined;
+    if (options.roots.includes(scope.siblingsOf)) {
+      targetSiblings = options.roots;
+    } else {
+      const walk = [...options.roots];
+      for (let at = 0; at < walk.length; at += 1) {
+        const id = walk[at]!;
+        if (!result.has(id)) {
+          continue;
+        }
+        const children = byId.get(id)?.children;
+        if (children === undefined) {
+          continue;
+        }
+        if (children.includes(scope.siblingsOf)) {
+          targetSiblings = children;
+          break;
+        }
+        walk.push(...children);
+      }
     }
-    const candidate = siblings === undefined || siblings.has(id);
-    if (!result.has(id) && node.expandable && candidate) {
+    if (targetSiblings === undefined) {
+      return { expanded: result, added: 0, rows: 0, loads: 0, stopped: undefined };
+    }
+    for (const id of targetSiblings) {
+      const node = byId.get(id);
+      if (node === undefined || result.has(id) || !node.expandable) {
+        continue;
+      }
       const growth = reveal(id, options.maxRows - rows, options.maxLoads - loads);
       if (rows + growth.rows > options.maxRows) {
         stopped = 'rows';
@@ -145,10 +144,34 @@ export function planExpansion(
       rows += growth.rows;
       loads += growth.loads;
     }
-    // Siblings are one level: nothing below them is opened.
-    if (result.has(id) && siblings === undefined) {
-      queue.push(...(node.children ?? []));
-    } else if (result.has(id) && siblings !== undefined && !siblings.has(id)) {
+    return { expanded: result, added, rows, loads, stopped };
+  }
+
+  // The displayed nodes, level by level from the roots: each open node's children follow
+  // their level, whether it was open before or this step opened it.
+  const queue = [...options.roots];
+  for (let at = 0; at < queue.length; at += 1) {
+    const id = queue[at]!;
+    const node = byId.get(id);
+    if (node === undefined) {
+      continue;
+    }
+    if (!result.has(id) && node.expandable) {
+      const growth = reveal(id, options.maxRows - rows, options.maxLoads - loads);
+      if (rows + growth.rows > options.maxRows) {
+        stopped = 'rows';
+        break;
+      }
+      if (loads + growth.loads > options.maxLoads) {
+        stopped = 'loads';
+        break;
+      }
+      result.add(id);
+      added += 1;
+      rows += growth.rows;
+      loads += growth.loads;
+    }
+    if (result.has(id)) {
       queue.push(...(node.children ?? []));
     }
   }

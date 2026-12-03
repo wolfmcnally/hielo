@@ -1,6 +1,7 @@
 // Loads every named development dependency and runs every recurring tool once.
 // bin/setup runs this after a frozen install; any failure is a setup failure.
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { browserProfile } from './browser-profile.mjs';
@@ -18,28 +19,22 @@ if (process.argv[2] === '--install') {
   process.exit(result.status ?? 1);
 }
 
-const modules = [
-  '@axe-core/playwright',
-  '@changesets/cli/package.json',
-  '@eslint/js',
-  '@playwright/test',
-  '@sveltejs/package/package.json',
-  '@sveltejs/vite-plugin-svelte',
-  'axe-core',
-  'eslint',
-  'eslint-plugin-svelte',
-  'globals',
-  'prettier',
-  'prettier-plugin-svelte',
-  'svelte/compiler',
-  'svelte-check/package.json',
-  'typescript',
-  'typescript-eslint',
-  'vite',
-  'vitest/config',
-];
+// Entry-point overrides for devDependencies whose package root is not a Node ESM runtime module.
+const ENTRY_OVERRIDES = {
+  '@changesets/cli': '@changesets/cli/package.json',
+  '@msagl/core': '@msagl/core/dist.min.js',
+  '@sveltejs/package': '@sveltejs/package/package.json',
+  svelte: 'svelte/compiler',
+  'svelte-check': 'svelte-check/package.json',
+  vitest: 'vitest/config',
+};
+const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+const modules = Object.keys(manifest.devDependencies ?? {})
+  .filter((name) => !name.startsWith('@types/'))
+  .sort((a, b) => a.localeCompare(b))
+  .map((name) => ENTRY_OVERRIDES[name] ?? name);
 for (const name of modules) {
-  if (name.endsWith('/package.json')) {
+  if (name.endsWith('/package.json') || name.endsWith('/dist.min.js')) {
     require(name);
   } else {
     await import(require.resolve(name));

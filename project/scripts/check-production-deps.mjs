@@ -61,27 +61,46 @@ function resolveInstalled(name, fromDirectory, root) {
 
 // The lockfile's main document: pnpm writes an environment document first when the package
 // manager itself is locked, and records the main document as node_modules/.pnpm/lock.yaml.
-function mainLockDocument(text) {
+export function mainLockDocument(text) {
   const separator = text.lastIndexOf('\n---\n');
   return separator === -1 ? text : text.slice(separator + '\n---\n'.length);
 }
 
+/**
+ * A lockfile's records, `{ importers, packages, snapshots }`, each a map from its key to the
+ * record's exact text: pnpm's fixed layout, top-level sections with two-space keys.
+ */
+export function lockRecords(text) {
+  const main = mainLockDocument(text);
+  const records = {};
+  for (const [, section, body] of main.matchAll(/^(\w+):\n((?:\n| {2}.*\n)*)/gm)) {
+    // Other sections (settings, overrides) hold one-line values, not records.
+    if (!['importers', 'packages', 'snapshots'].includes(section)) continue;
+    records[section] = {};
+    for (const entry of body.split(/\n(?= {2}\S)/)) {
+      const [first, ...rest] = entry.replace(/^\n+/, '').trimEnd().split('\n');
+      if (first === '') continue;
+      const key = /^ {2}(.+?):(?: \{\})?$/.exec(first)[1];
+      // `optional: true` says how this project reaches the record (only through optional
+      // edges), not what was resolved; a record left with no fields is written `{}`.
+      const fields = rest.filter((line) => line !== '    optional: true');
+      records[section][key] =
+        fields.length === 0 ? `  ${key}: {}` : [`  ${key}:`, ...fields].join('\n');
+    }
+  }
+  return records;
+}
+
 // `{ field: { name: specifier } }` for one importer, read from pnpm's fixed lockfile layout.
 function importerSpecifiers(lockText, importer) {
-  const lines = lockText.split('\n');
-  const start = lines.findIndex(
-    (line) => line === `  ${importer}:` || line === `  ${importer}: {}`,
-  );
-  const fields = {};
-  if (start === -1) {
+  const record = lockRecords(lockText).importers?.[importer];
+  if (record === undefined) {
     return undefined;
   }
+  const fields = {};
   let field;
   let name;
-  for (const line of lines.slice(start + 1)) {
-    if (line !== '' && !line.startsWith('   ')) {
-      break;
-    }
+  for (const line of record.split('\n').slice(1)) {
     const section = /^ {4}(\w+):$/.exec(line);
     const dependency = /^ {6}'?([^':]+)'?:$/.exec(line);
     const specifier = /^ {8}specifier: (.+)$/.exec(line);

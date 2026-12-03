@@ -112,7 +112,16 @@ export const fileFilter = (file) => `(?:^|/)${escape(file)}$`;
  * matches it against "<project> <file in its suite> <describe titles> <title> <tags>".
  */
 export function titleGrep(suite, file, titles) {
-  const relative = escape(file.slice(SUITES[suite].length));
-  const alternatives = titles.map((title) => escape(title.split(' › ').join(' ')));
-  return `^[^ ]* ${relative} (?:${alternatives.join('|')})(?: @\\S+)*$`;
+  return filesTitleGrep(suite, new Map([[file, titles]]));
+}
+
+/** A single Playwright --grep matching exact (file, title) pairs across one or more files. */
+export function filesTitleGrep(suite, byFile) {
+  const parts = [];
+  for (const [file, titles] of byFile) {
+    const relative = escape(file.slice(SUITES[suite].length));
+    const alternatives = titles.map((title) => escape(title.split(' › ').join(' ')));
+    parts.push(`${relative} (?:${alternatives.join('|')})`);
+  }
+  return `^[^ ]* (?:${parts.join('|')})(?: @\\S+)*$`;
 }

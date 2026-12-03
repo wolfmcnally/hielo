@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import {
+  execute,
   fullBands,
   GEOMETRY,
   inventory,
@@ -111,7 +112,11 @@ function fixture(files = {}) {
   return root;
 }
 
-function run(root, mode, planned = PLANNED, env = {}) {
+function run(root, mode, planned = PLANNED) {
+  return execute({ root, mode, planned });
+}
+
+function runCli(root, mode, planned = PLANNED, env = {}) {
   const file = join(root, 'planned.json');
   writeFileSync(file, JSON.stringify({ schema: 1, components: planned }));
   const result = spawnSync(
@@ -220,9 +225,27 @@ describe('the drift check', CLI, () => {
 
   it('passes on what a fresh process wrote under another locale', () => {
     const root = fixture();
-    expect(run(root, 'write', PLANNED, { LC_ALL: 'C', LANG: 'C' }).status).toBe(0);
+    expect(runCli(root, 'write', PLANNED, { LC_ALL: 'C', LANG: 'C' }).status).toBe(0);
     const turkish = { LC_ALL: 'tr_TR.UTF-8', LANG: 'tr_TR.UTF-8' };
-    expect(run(root, 'check', PLANNED, turkish)).toMatchObject({ status: 0 });
+    expect(runCli(root, 'check', PLANNED, turkish)).toMatchObject({ status: 0 });
+  });
+
+  it('defaults --planned to empty on the CLI and exits non-zero on refusal', () => {
+    const root = fixture();
+    const write = spawnSync(process.execPath, [script, '--write', '--root', root], {
+      encoding: 'utf8',
+    });
+    expect(write.status).toBe(0);
+    const check = spawnSync(process.execPath, [script, '--check', '--root', root], {
+      encoding: 'utf8',
+    });
+    expect(check.status).toBe(0);
+    edit(root, PARTS, (text) => `${text}\n<!-- hielo:component Ghost -->\n`);
+    const refused = spawnSync(process.execPath, [script, '--check', '--root', root], {
+      encoding: 'utf8',
+    });
+    expect(refused.status).toBe(1);
+    expect(refused.stderr).toMatch(/marker names Ghost/);
   });
 
   it("leaves an author's bytes outside the regions alone", () => {

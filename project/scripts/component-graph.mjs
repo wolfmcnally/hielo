@@ -1134,46 +1134,63 @@ function options(argv) {
   };
 }
 
-function main() {
-  let settings;
+export function execute({ root, mode, planned = [] }) {
   let outcome;
   try {
-    settings = options(process.argv.slice(2));
-    const planned = settings.planned === undefined ? [] : readPlanned(settings.planned);
-    const data = inventory(settings.root, planned);
-    outcome = { data, ...render(settings.root, data) };
+    const items = typeof planned === 'string' ? readPlanned(planned) : planned;
+    const data = inventory(root, items);
+    outcome = { data, ...render(root, data) };
   } catch (error) {
     if (error instanceof Refusal) {
-      console.error(`COMPONENT GRAPH FAIL ${error.message}`);
-      process.exit(1);
+      return { status: 1, output: `COMPONENT GRAPH FAIL ${error.message}\n` };
     }
-    console.error(`COMPONENT GRAPH ERROR ${error.message}`);
-    process.exit(2);
+    return { status: 2, output: `COMPONENT GRAPH ERROR ${error.message}\n` };
   }
   const { data, texts, expected } = outcome;
   const counts = `${[...data.components.values()].filter(({ status }) => status !== 'planned').length} components in the source, ${data.edges.length} imports between them, ${[...data.components.values()].filter(({ status }) => status === 'planned').length} planned`;
   const report = differences(texts, expected);
-  if (settings.mode === 'write') {
+  if (mode === 'write') {
     for (const [chapter, text] of expected) {
       if (texts.get(chapter) !== text) {
-        writeFileSync(join(settings.root, DOCS, 'src', chapter), text);
+        writeFileSync(join(root, DOCS, 'src', chapter), text);
       }
     }
-    console.log(
-      `COMPONENT GRAPH WRITTEN ${counts}; ${report.length === 0 ? 'nothing changed' : `${report.filter((line) => !line.startsWith(' ')).length} regions rewritten`}`,
-    );
-    return;
+    return {
+      status: 0,
+      output: `COMPONENT GRAPH WRITTEN ${counts}; ${report.length === 0 ? 'nothing changed' : `${report.filter((line) => !line.startsWith(' ')).length} regions rewritten`}\n`,
+    };
   }
   if (report.length > 0) {
-    console.error(
-      [
+    return {
+      status: 1,
+      output: `${[
         `COMPONENT GRAPH FAIL ${counts}; the manual differs (run node scripts/component-graph.mjs --write):`,
         ...report,
-      ].join('\n'),
-    );
-    process.exit(1);
+      ].join('\n')}\n`,
+    };
   }
-  console.log(`COMPONENT GRAPH PASS ${counts}`);
+  return { status: 0, output: `COMPONENT GRAPH PASS ${counts}\n` };
+}
+
+function main() {
+  let settings;
+  try {
+    settings = options(process.argv.slice(2));
+  } catch (error) {
+    console.error(`COMPONENT GRAPH ERROR ${error.message}`);
+    process.exit(2);
+  }
+  const result = execute({
+    root: settings.root,
+    mode: settings.mode,
+    planned: settings.planned ?? [],
+  });
+  if (result.status === 0) {
+    process.stdout.write(result.output);
+    return;
+  }
+  process.stderr.write(result.output);
+  process.exit(result.status);
 }
 
 if (process.argv[1] !== undefined && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

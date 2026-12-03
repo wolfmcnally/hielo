@@ -7,7 +7,16 @@ import { isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { browserProfile } from '../../scripts/browser-profile.mjs';
 
-const PORT = 4797;
+function parsePort(raw, fallback) {
+  if (raw === undefined || raw === '') return fallback;
+  const port = Number(raw);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`HIELO_MANUAL_PORT must be an integer port (got ${raw})`);
+  }
+  return port;
+}
+
+const PORT = parsePort(process.env.HIELO_MANUAL_PORT, 4797);
 const { engines } = browserProfile();
 const manual = process.env.HIELO_MANUAL_DIR;
 if (manual === undefined || !isAbsolute(manual)) {

@@ -31,7 +31,8 @@ jobs:
           python3 -m venv "$RUNNER_TEMP/docs-python"
           "$RUNNER_TEMP/docs-python/bin/pip" install uv==0.9.26
           echo "$RUNNER_TEMP/docs-python/bin" >> "$GITHUB_PATH"
-          rustup toolchain install 1.91.1 --profile minimal
+          rust_version=$(python3 -c "import tomllib; print(tomllib.load(open('documentation.toml', 'rb'))['tools']['rust'])")
+          rustup toolchain install "$rust_version" --profile minimal
       - name: Install the locked workspace
         run: ./bin/pnpm install --frozen-lockfile
       - name: Build and validate curated manual

@@ -26,7 +26,8 @@ import { expect, test } from '@playwright/test';
 
 import { catalog } from '../../../docs/examples/catalog.mjs';
 import { apiReport } from '../../../scripts/api-report.mjs';
-import { productionRefusals } from '../../../scripts/check-production-deps.mjs';
+import { AGUA_NAMES, AGUA_VERSION, ZOD_VERSION } from '../../../scripts/check-agua-pins.mjs';
+import { lockRecords, productionRefusals } from '../../../scripts/check-production-deps.mjs';
 import {
   API_REPORT,
   DEFAULT_VERSION,
@@ -37,10 +38,6 @@ import {
 
 const PROJECT = fileURLToPath(new URL('../../../', import.meta.url));
 const VERSION = DEFAULT_VERSION;
-// Agua comes from the npm registry at the exact version Hielo pins; the workspace lock holds
-// each package's integrity.
-const AGUA_VERSION = '0.2.0';
-const AGUA_NAMES = ['@wolfmcnally/color', '@wolfmcnally/istring', '@wolfmcnally/numeric'];
 // Build output an example may hold from a local run; never copied into a fresh consumer.
 const GENERATED = new Set(['node_modules', '.svelte-kit', 'build', 'dist']);
 
@@ -97,31 +94,6 @@ function projectedLock(importer) {
   const kept = blocks.find((block) => block.trimStart().startsWith(`${importer}:\n`));
   expect(kept, `the workspace lock has ${importer}`).toBeDefined();
   return `${text.slice(0, start)}\n${kept.replace(`${importer}:`, '.:').replace(/^\n+/, '  ').trimEnd()}\n${text.slice(end)}`;
-}
-
-/**
- * A lockfile's records, `{ importers, packages, snapshots }`, each a map from its key to the
- * record's exact text: pnpm's fixed layout, top-level sections with two-space keys.
- */
-function lockRecords(text) {
-  const main = text.slice(text.lastIndexOf('\n---\n') + 1);
-  const records = {};
-  for (const [, section, body] of main.matchAll(/^(\w+):\n((?:\n| {2}.*\n)*)/gm)) {
-    // Other sections (settings, overrides) hold one-line values, not records.
-    if (!['importers', 'packages', 'snapshots'].includes(section)) continue;
-    records[section] = {};
-    for (const entry of body.split(/\n(?= {2}\S)/)) {
-      const [first, ...rest] = entry.replace(/^\n+/, '').trimEnd().split('\n');
-      if (first === '') continue;
-      const key = /^ {2}(.+?):(?: \{\})?$/.exec(first)[1];
-      // `optional: true` says how this project reaches the record (only through optional
-      // edges), not what was resolved; a record left with no fields is written `{}`.
-      const fields = rest.filter((line) => line !== '    optional: true');
-      records[section][key] =
-        fields.length === 0 ? `  ${key}: {}` : [`  ${key}:`, ...fields].join('\n');
-    }
-  }
-  return records;
 }
 
 const TYPES = {
@@ -346,7 +318,7 @@ for (const example of ['vite-svelte', 'sveltekit']) {
         'Color uses the caller’s Numeric peer',
       ).toBe(caller.resolve('@wolfmcnally/numeric'));
       expect(zodManifests.size, 'one installed Zod across the Agua suite').toBe(1);
-      expect(JSON.parse(readFileSync([...zodManifests][0], 'utf8')).version).toBe('4.1.5');
+      expect(JSON.parse(readFileSync([...zodManifests][0], 'utf8')).version).toBe(ZOD_VERSION);
       expect(productionRefusals(Object.keys(tarballs).map(top), app)).toEqual([]);
     });
 

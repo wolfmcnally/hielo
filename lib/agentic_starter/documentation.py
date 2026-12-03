@@ -353,8 +353,8 @@ def build(root: Path, settings: dict, *, for_release: bool = False) -> Path:
         if final.is_symlink():
             raise ValueError("documentation output must not be a symlink")
         if final.exists():
-            shutil.rmtree(final)
-        shutil.copytree(destination, final)
+            final.rename(Path(temporary) / "previous")
+        destination.rename(final)
     print("DOCS BUILD PASS (curated source, generated links/assets/anchors, search and print)")
     return final
 

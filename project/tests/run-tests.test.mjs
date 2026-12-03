@@ -414,4 +414,42 @@ process.exit(Number(env.FAKE_PW_EXIT));
     const result = cli(both, { FAKE_PW_LIST_EXIT: '124' });
     expect([result.status, result.ran]).toEqual([124, []]);
   });
+
+  it('coalesces manual specs into one Playwright invocation and skips Vitest listing when unused', () => {
+    const manualReport = JSON.stringify({
+      suites: [
+        {
+          file: 'examples.spec.mjs',
+          specs: [
+            {
+              title: 'first',
+              tests: [{ projectName: 'chromium', results: [{ status: 'passed' }] }],
+            },
+          ],
+        },
+        {
+          file: 'component-graph.spec.mjs',
+          specs: [
+            {
+              title: 'second',
+              tests: [{ projectName: 'chromium', results: [{ status: 'passed' }] }],
+            },
+          ],
+        },
+      ],
+    });
+    const result = cli(
+      [
+        'manual docs/browser/examples.spec.mjs\tfirst',
+        'manual docs/browser/component-graph.spec.mjs\tsecond',
+      ],
+      {
+        HIELO_MANUAL_DIR: bin,
+        FAKE_PW_LIST: manualReport,
+        FAKE_PW_REPORT: manualReport,
+      },
+    );
+    expect(result.stderr).not.toMatch(/MISMATCH/);
+    expect([result.status, result.ran]).toEqual([0, ['playwright run']]);
+  });
 });
