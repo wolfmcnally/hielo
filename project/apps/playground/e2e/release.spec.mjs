@@ -26,7 +26,12 @@ import { expect, test } from '@playwright/test';
 
 import { catalog } from '../../../docs/examples/catalog.mjs';
 import { apiReport } from '../../../scripts/api-report.mjs';
-import { AGUA_NAMES, AGUA_VERSION, ZOD_VERSION } from '../../../scripts/check-agua-pins.mjs';
+import {
+  AGUA_NAMES,
+  AGUA_RUNTIME_RANGE,
+  AGUA_VERSION,
+  ZOD_VERSION,
+} from '../../../scripts/check-agua-pins.mjs';
 import { lockRecords, productionRefusals } from '../../../scripts/check-production-deps.mjs';
 import {
   API_REPORT,
@@ -624,7 +629,7 @@ test("the manual's generated chapters match the tarballs and the changesets", ()
     );
     expect(aguaDependencies, `${manifest.name} has the exact Agua dependency edges`).toEqual(
       root === svelte
-        ? { '@wolfmcnally/color': AGUA_VERSION, '@wolfmcnally/istring': AGUA_VERSION }
+        ? { '@wolfmcnally/color': AGUA_RUNTIME_RANGE, '@wolfmcnally/istring': AGUA_RUNTIME_RANGE }
         : {},
     );
     for (const field of ['devDependencies', 'peerDependencies', 'optionalDependencies']) {

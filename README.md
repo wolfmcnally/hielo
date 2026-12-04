@@ -15,7 +15,7 @@ It ships as two packages:
 - `@wolfmcnally/hielo-core` — the collection engine: resource identities, queries, filtering, sorting, pagination, hierarchy and selection, in plain TypeScript with no Svelte, DOM or browser dependency.
 - `@wolfmcnally/hielo` — the Svelte 5 components built on it, including `ResourceTable` and `ResourceTree`.
 
-Hielo's components are built on [Agua](https://github.com/wolfmcnally/agua). Agua Color supplies the adaptive colour values behind the theme and colour swatches, and Agua IString carries authored text with locale variants. `@wolfmcnally/hielo-core` has no dependencies.
+Hielo's components are built on [Agua](https://github.com/wolfmcnally/agua). Agua Color supplies the adaptive colour values behind the theme and colour swatches, and Agua IString carries authored text with locale variants. Hielo 0.4.1 accepts compatible Color and IString patches through `~0.2.1` and is tested with Agua 0.2.1. `@wolfmcnally/hielo-core` has no dependencies.
 
 Internationalization and localization (i18n and l10n) are part of the design:
 

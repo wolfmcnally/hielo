@@ -1,6 +1,12 @@
 # Release Notes
 
-Draft notes for 0.4.0, generated from the unreleased changesets by `./bin/pnpm run release:docs`. The changelog itself is written by changesets when the operator releases.
+Draft notes for 0.4.1, generated from the unreleased changesets by `./bin/pnpm run release:docs`. The changelog itself is written by changesets when the operator releases.
+
+## agua-patch-adoption
+
+Packages: @wolfmcnally/hielo (patch).
+
+Qualify Agua 0.2.1 and let applications share compatible Color and IString patches with Hielo. Hielo and Hielo Core still use the same exact version.
 
 ## checkable-resource-tree
 

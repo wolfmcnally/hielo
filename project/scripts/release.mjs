@@ -36,7 +36,7 @@ import { apiReport } from './api-report.mjs';
 import { addCompanions } from './declaration-companions.mjs';
 
 export const PROJECT = resolve(fileURLToPath(new URL('..', import.meta.url)));
-export const DEFAULT_VERSION = '0.4.0';
+export const DEFAULT_VERSION = '0.4.1';
 // Semantic Versioning 2.0.0 (semver.org's recommended expression).
 const SEMVER =
   /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-((?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*)(?:\.(?:0|[1-9]\d*|\d*[a-zA-Z-][0-9a-zA-Z-]*))*))?(?:\+([0-9a-zA-Z-]+(?:\.[0-9a-zA-Z-]+)*))?$/;

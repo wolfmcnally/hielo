@@ -12,9 +12,9 @@
   },
   "dependencies": {
     "@wolfmcnally/hielo-core": "workspace:*",
-    "@wolfmcnally/color": "0.2.0",
-    "@wolfmcnally/istring": "0.2.0",
-    "@wolfmcnally/numeric": "0.2.0",
+    "@wolfmcnally/color": "0.2.1",
+    "@wolfmcnally/istring": "0.2.1",
+    "@wolfmcnally/numeric": "0.2.1",
     "@wolfmcnally/hielo": "workspace:*"
   },
   "devDependencies": {

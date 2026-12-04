@@ -18,7 +18,7 @@ Svelte 5.29 or later, compiled by your application's Svelte toolchain (Vite with
 npm install @wolfmcnally/hielo
 ```
 
-Hielo is in public preview. The API may change before 1.0. The package depends on `@wolfmcnally/hielo-core` and on [Agua](https://github.com/wolfmcnally/agua)'s `@wolfmcnally/istring` and `@wolfmcnally/color`; your package manager installs them, with Color's peer `@wolfmcnally/numeric`.
+Hielo is in public preview. The API may change before 1.0. The package installs the matching version of `@wolfmcnally/hielo-core` and compatible patches of [Agua](https://github.com/wolfmcnally/agua)'s `@wolfmcnally/istring` and `@wolfmcnally/color` through `~0.2.1`, along with Color's peer `@wolfmcnally/numeric`. The 0.4.1 release is tested with Agua 0.2.1.
 
 ## Use
 
